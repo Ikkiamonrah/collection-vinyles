@@ -242,6 +242,48 @@ async function coverFallback(artiste, titre) {
   return out;
 }
 
+/* ---------- Pré-remplissage par code-barres (MusicBrainz, sans jeton) ---------- */
+async function barcodePrefill(code) {
+  try {
+    const q = encodeURIComponent("barcode:" + code);
+    const res = await fetch("https://musicbrainz.org/ws/2/release?query=" + q + "&fmt=json&limit=5",
+      { headers: { "Accept": "application/json" } });
+    if (!res.ok) return null;
+    const j = await res.json();
+    const rels = j.releases || [];
+    if (!rels.length) return null;
+    const rel = rels.find(r => (r.media||[]).some(m => /vinyl/i.test(m.format||""))) || rels[0];
+    const out = { artiste: "", titre: "", annee: "", format: "", genre: "", cover: "" };
+    const ac = (rel["artist-credit"]||[])[0];
+    out.artiste = (ac && (ac.name || (ac.artist && ac.artist.name))) || "";
+    out.titre = rel.title || "";
+    out.annee = String(rel.date || "").slice(0,4);
+    const fmt = ((rel.media||[])[0]||{}).format || "";
+    if (/7"/.test(fmt)) out.format = "45 tour";
+    else if (/12"/.test(fmt)) out.format = "Maxi 45 tour";
+    else if (/vinyl/i.test(fmt)) out.format = "LP 33⅓ tour";
+    const rgId = rel["release-group"] && rel["release-group"].id;
+    if (rgId) {
+      try {
+        const rd = await fetch("https://musicbrainz.org/ws/2/release-group/" + rgId + "?inc=genres&fmt=json",
+          { headers: { "Accept": "application/json" } });
+        if (rd.ok) {
+          const gj = await rd.json();
+          out.genre = (gj.genres||[]).sort((a,b)=>(b.count||0)-(a.count||0)).slice(0,2).map(g=>g.name).join(", ");
+          if (!out.annee) out.annee = String(gj["first-release-date"]||"").slice(0,4);
+        }
+      } catch(e) {}
+      for (const tail of ["front-500", "front"]) {
+        try {
+          const img = await fetch("https://coverartarchive.org/release-group/" + rgId + "/" + tail);
+          if (img.ok && (img.headers.get("content-type")||"").startsWith("image")) { out.cover = img.url; break; }
+        } catch(e) {}
+      }
+    }
+    return out;
+  } catch(e) { return null; }
+}
+
 /* ---------- Scanner ---------- */
 let stream = null, detector = null, scanning = false;
 async function startScan() {
@@ -289,11 +331,16 @@ async function onScan(code) {
   stopScan();
   if (records.some(r => r.barcode === code)) { toast("Déjà dans votre collection : " + code); return; }
   let pre = { barcode: code };
+  toast("Recherche des informations du vinyle...");
   if (localStorage.getItem(TKEY)) {
-    toast("Recherche Discogs...");
     try { const r = await discogsSearch({ barcode: code }); if (r) pre = Object.assign(pre, fromResult(r)); }
-    catch(e) { toast("Recherche Discogs indisponible"); }
+    catch(e) {}
   }
+  if (!pre.artiste && !pre.titre) {
+    try { const d = await barcodePrefill(code); if (d) pre = Object.assign(pre, d); }
+    catch(e) {}
+  }
+  toast(pre.artiste || pre.titre ? "Fiche pré-remplie, vérifiez puis enregistrez" : "Aucune information trouvée, saisie manuelle");
   openForm(pre);
 }
 
@@ -335,10 +382,11 @@ function openForm(rec = {}) {
     if (!bc && !ar && !ti) { toast("Renseignez le code-barres ou l'artiste et le titre"); return; }
     const btn = document.getElementById("f_dg"); btn.disabled = true; btn.textContent = "...";
     try {
-      const r2 = bc ? await discogsSearch({ barcode: bc }) : await discogsSearch({ q: ar + " " + ti, type: "release" });
+      let r2 = bc ? await discogsSearch({ barcode: bc }) : await discogsSearch({ q: ar + " " + ti, type: "release" });
+      if (!r2 && bc) { const mb = await barcodePrefill(bc); if (mb) r2 = mb; }
       btn.disabled = false; btn.textContent = "Discogs";
       if (!r2) { toast("Aucun résultat Discogs"); return; }
-      const d = fromResult(r2);
+      const d = r2.genre !== undefined && r2.format !== undefined && !r2.id ? r2 : fromResult(r2);
       document.getElementById("f_ar").value = d.artiste;
       document.getElementById("f_ti").value = d.titre;
       if (d.annee) document.getElementById("f_an").value = d.annee;
