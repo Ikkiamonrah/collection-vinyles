@@ -133,6 +133,9 @@
   .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
   .ibar-f { --h:262; height:100%; background:linear-gradient(90deg, hsl(var(--h) 82% 64%), hsl(calc(var(--h) + 22) 78% 56%)); }
   .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
+  .trk { font-size:12.5px; color:var(--fg); padding:5px 0; border-bottom:1px solid var(--line); }
+  .trk:last-child { border-bottom:none; }
+  .trk-p { display:inline-block; min-width:34px; color:var(--muted); font-variant-numeric:tabular-nums; }
   .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
   .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
@@ -158,7 +161,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.27</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.28</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -176,7 +179,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.27";
+const APPV = "1.0.28";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -599,6 +602,44 @@ async function coverFallback(artiste, titre) {
   return out;
 }
 
+/* ---------- Liste des titres d'un album ---------- */
+async function fetchTitres(artiste, titre, barcode) {
+  const out = [];
+  if (localStorage.getItem(TKEY)) {
+    try {
+      let r = barcode ? await discogsSearch({ barcode }) : null;
+      if (!r) r = await discogsSearch({ q: artiste + " " + titre, type: "release" });
+      if (r && r.id) {
+        const res = await fetch("https://api.discogs.com/releases/" + r.id, { headers: { "Accept": "application/json" } });
+        if (res.ok) {
+          const j = await res.json();
+          (j.tracklist||[]).forEach(t => out.push({ p: t.position || "", t: t.title || "", d: t.duration || "" }));
+        }
+      }
+    } catch(e) {}
+  }
+  if (out.length) return out;
+  try {
+    const q = encodeURIComponent("artist:\"" + artiste + "\" AND release:\"" + titre + "\"");
+    const res = await fetch("https://musicbrainz.org/ws/2/release?query=" + q + "&fmt=json&limit=5", { headers: { "Accept": "application/json" } });
+    if (res.ok) {
+      const j = await res.json();
+      const rel = (j.releases||[])[0];
+      if (rel && rel.id) {
+        const r2 = await fetch("https://musicbrainz.org/ws/2/release/" + rel.id + "?inc=recordings&fmt=json", { headers: { "Accept": "application/json" } });
+        if (r2.ok) {
+          const j2 = await r2.json();
+          (j2.media||[]).forEach(m => (m.tracks||[]).forEach(tr => {
+            const len = tr.length ? Math.floor(tr.length/60000) + ":" + String(Math.round(tr.length/1000)%60).padStart(2,"0") : "";
+            out.push({ p: (m.position ? m.position + "." : "") + (tr.position || ""), t: tr.title || "", d: len });
+          }));
+        }
+      }
+    }
+  } catch(e) {}
+  return out;
+}
+
 /* ---------- Pré-remplissage par code-barres (MusicBrainz, sans jeton) ---------- */
 async function barcodePrefill(code) {
   try {
@@ -833,10 +874,12 @@ function cropImage(src, cb) {
 
 /* ---------- Formulaire ---------- */
 let formCover = "";
+let formTitres = [];
 function openForm(rec = {}) {
   const i = rec.idx !== undefined ? rec.idx : null;
   const r = i !== null ? records[i] : rec;
   formCover = r.cover || "";
+  formTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
@@ -864,6 +907,11 @@ function openForm(rec = {}) {
     <label>Genre</label><input id="f_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
+    <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
+      <summary>Titres de l'album</summary>
+      <div id="f_titres"></div>
+      <button class="btn sec sm" id="f_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
+    </details>
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
   document.getElementById("f_scan").onclick = () => startScan("collection");
   document.getElementById("f_dg").onclick = async () => {
@@ -915,12 +963,32 @@ function openForm(rec = {}) {
     if (!document.getElementById("f_ge").value.trim() && d.genre) { document.getElementById("f_ge").value = d.genre; comp++; }
     toast(comp ? "Pochette trouvée, " + comp + " champ(s) complété(s)" : "Pochette trouvée");
   };
+  const renderTitres = () => {
+    document.getElementById("f_titres").innerHTML = formTitres.length
+      ? formTitres.map(t=>`<div class="trk"><span class="trk-p">${esc(t.p||"")}</span>${esc(t.t||"")}${t.d?` <span style="color:var(--muted)">· ${esc(t.d)}</span>`:""}</div>`).join("")
+      : `<div class="ins-note">Aucun titre enregistré pour cet album. Utilisez la recherche ci-dessous pour compléter la fiche.</div>`;
+  };
+  renderTitres();
+  document.getElementById("f_titres_btn").onclick = async () => {
+    const ar = document.getElementById("f_ar").value.trim();
+    const ti = document.getElementById("f_ti").value.trim();
+    const bc = document.getElementById("f_bc").value.trim();
+    if (!bc && (!ar || !ti)) { toast("Renseignez le code-barres ou l'artiste et le titre"); return; }
+    const btn = document.getElementById("f_titres_btn");
+    btn.disabled = true; btn.textContent = "Recherche...";
+    const list = await fetchTitres(ar, ti, bc);
+    btn.disabled = false; btn.textContent = "Rechercher la liste des titres";
+    if (!list.length) { toast("Liste des titres introuvable, vérifiez l'artiste et le titre"); return; }
+    formTitres = list; renderTitres();
+    document.getElementById("f_titres_box").open = true;
+    toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec la fiche");
+  };
   document.getElementById("f_save").onclick = () => {
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
       format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
-      defaut:document.getElementById("f_de").value.trim(),
+      defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
     if (rec2.barcode && rec2.cover) {
