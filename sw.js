@@ -1,31 +1,23 @@
-/* Service worker — Vinyle Collection */
-const CACHE = "vinyles-v10";
+/* Vinyle Collection - service worker - cache v11 */
+const CACHE = "vinyles-v11";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
-
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
-
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
 self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  if (url.hostname === "api.discogs.com" || url.hostname === "musicbrainz.org" || url.hostname === "coverartarchive.org") return;
+  const u = new URL(e.request.url);
+  if (/api\.discogs\.com$/.test(u.hostname) || /musicbrainz\.org$/.test(u.hostname) || /coverartarchive\.org$/.test(u.hostname)) return;
+  if (u.origin !== self.location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      if (cached) return cached;
+    caches.match(e.request).then((r) => {
+      if (r) return r;
       return fetch(e.request).then((res) => {
-        if (res.ok && url.origin === location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
+        const cp = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, cp));
         return res;
       }).catch(() => caches.match("./index.html"));
     })

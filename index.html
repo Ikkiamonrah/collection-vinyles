@@ -86,6 +86,19 @@
   .head-actions .btn { padding:8px 12px; font-size:13px; }
   .hint { font-size:12.5px; color:#8b93a7; line-height:1.6; margin:6px 0 14px; }
   .formcover { width:100%; height:140px; object-fit:contain; border-radius:10px; margin-bottom:10px; display:none; }
+  .viewbar { display:flex; gap:6px; margin-bottom:12px; }
+  .viewbar button { flex:1; background:rgba(255,255,255,.05); color:#8b93a7; border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
+  .viewbar button.act { background:rgba(139,92,246,.18); color:#c4b5fd; border-color:rgba(139,92,246,.5); }
+  .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:#141826; flex:0 0 auto; }
+  .compact .cph { width:44px; height:44px; border-radius:6px; background:#141826; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#3a3f55; }
+  .compact .t2 { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .compact .s2 { font-size:12px; color:#8b93a7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mosaic { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .mosaic .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .mosaic .tile img { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#141826; }
+  .mosaic .tile .mph { width:100%; aspect-ratio:1/1; background:#141826; display:flex; align-items:center; justify-content:center; color:#3a3f55; }
+  .mosaic .tile .cap { padding:7px 8px 9px; font-size:11px; line-height:1.4; color:#8b93a7; }
+  .mosaic .tile .cap b { display:block; font-weight:600; font-size:12px; color:#eceef4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -100,7 +113,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:#5c6478;font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.9</footer>
+<footer style="text-align:center;color:#5c6478;font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.10</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -124,6 +137,10 @@ const saveCache = () => localStorage.setItem(BCKEY, JSON.stringify(bcCache));
 const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
 const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+let listMode = localStorage.getItem("list_mode") || "detail";
+function setListMode(m){ listMode = m; localStorage.setItem("list_mode", m); renderList(); }
+const coverPh = (cls) => `<div class="${cls}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`;
+
 function renderList() {
   const main = document.getElementById("main");
   const n = records.length;
@@ -133,24 +150,49 @@ function renderList() {
     <div class="stat"><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b><span>Artistes</span></div>
     <div class="stat"><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
   </div>
+  <div class="viewbar">
+    <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
+    <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
+    <button class="${listMode==="mosaic"?"act":""}" onclick="setListMode('mosaic')">Mosa\u00efque</button>
+  </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
   const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
-  h += list.length ? list.map(r => {
-    const i = records.indexOf(r);
-    return `<div class="card" onclick="openForm({idx:${i}})">
-      ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" onerror="this.remove()">`:""}
-      <div class="body">
-        <div class="t">${esc(r.artiste)} — ${esc(r.titre)}</div>
-        <div class="s">${r.format?esc(r.format):""}${r.annee?" · "+esc(r.annee):""}${r.barcode?" · Code: "+esc(r.barcode):""}</div>
-        ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
-        ${r.defaut?`<span class="tag" style="background:rgba(249,115,22,.15);color:#fdba74">${esc(r.defaut)}</span>`:""}
-        ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
-        ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
-        <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
-        <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
-      </div>
-    </div>`; }).join("")
-    : `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun résultat pour cette recherche.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
+  const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun résultat pour cette recherche.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
+  if (!list.length) { main.innerHTML = h + emptyHtml; return; }
+  if (listMode === "mosaic") {
+    h += `<div class="mosaic">` + list.map(r => {
+      const i = records.indexOf(r);
+      return `<div class="tile" onclick="openForm({idx:${i}})">
+        ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
+        <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
+      </div>`; }).join("") + `</div>`;
+  } else if (listMode === "compact") {
+    h += list.map(r => {
+      const i = records.indexOf(r);
+      return `<div class="card compact" onclick="openForm({idx:${i}})">
+        ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
+        <div style="flex:1;min-width:0">
+          <div class="t2">${esc(r.artiste)}</div>
+          <div class="s2">${esc(r.titre)}</div>
+        </div>
+      </div>`; }).join("");
+  } else {
+    h += list.map(r => {
+      const i = records.indexOf(r);
+      return `<div class="card" onclick="openForm({idx:${i}})">
+        ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+        <div class="body">
+          <div class="t">${esc(r.artiste)} \u2014 ${esc(r.titre)}</div>
+          <div class="s">${r.format?esc(r.format):""}${r.annee?" \u00b7 "+esc(r.annee):""}${r.barcode?" \u00b7 Code: "+esc(r.barcode):""}</div>
+          ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
+          ${r.defaut?`<span class="tag" style="background:rgba(249,115,22,.15);color:#fdba74">${esc(r.defaut)}</span>`:""}
+          ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
+          ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+          <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
+          <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
+        </div>
+      </div>`; }).join("");
+  }
   main.innerHTML = h;
 }
 function filterList(v){ renderList(); document.getElementById("q").value = v; }
