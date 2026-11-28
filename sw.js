@@ -1,5 +1,5 @@
 /* Service worker — Vinyle Collection */
-const CACHE = "vinyles-v9";
+const CACHE = "vinyles-v10";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
