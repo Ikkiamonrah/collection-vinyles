@@ -152,17 +152,15 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.21</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.22</footer>
 
 <nav>
   <button data-v="liste" class="act">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Liste</button>
-  <button data-v="scan">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>Scanner</button>
-  <button data-v="wish">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Wishlist</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Collection</button>
   <button data-v="ajout">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Ajouter</button>
+  <button data-v="wish">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Wishlist</button>
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -171,7 +169,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.21";
+const APPV = "1.0.22";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -625,7 +623,7 @@ async function startScan(target) {
     <p style="font-size:13px;color:var(--muted)" id="scanStatus">Initialisation de la caméra...</p>
     <button class="btn sec" style="width:100%" onclick="stopScan()">Fermer</button>`;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    document.getElementById("scanStatus").innerHTML = "Caméra indisponible : la page doit être ouverte en HTTPS depuis Chrome. Saisie manuelle possible via l'onglet Ajouter.";
+    document.getElementById("scanStatus").innerHTML = "Caméra indisponible : la page doit être ouverte en HTTPS depuis Chrome. Saisie manuelle possible via le champ Code-barres du formulaire.";
     return;
   }
   try {
@@ -705,6 +703,7 @@ function openForm(rec = {}) {
     <input type="file" id="f_photo" accept="image/*" style="display:none;margin-bottom:10px">
     <label>Code-barres</label>
     <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
+    <button class="btn sec sm" id="f_scan" style="flex:0 0 auto">Scanner</button>
     <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="f_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="f_ti" value="${esc(r.titre||"")}">
@@ -724,6 +723,7 @@ function openForm(rec = {}) {
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
+  document.getElementById("f_scan").onclick = () => startScan("collection");
   document.getElementById("f_dg").onclick = async () => {
     const bc = document.getElementById("f_bc").value.trim();
     const ar = document.getElementById("f_ar").value.trim();
@@ -973,7 +973,6 @@ function dl(blob, name){ const a=document.createElement("a"); a.href=URL.createO
 function setView(v) {
   view = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.v === v));
-  if (v === "scan") { startScan(); return; }
   if (v === "ajout") { openForm({}); return; }
   if (v === "wish") { renderWish(); return; }
   renderList();
