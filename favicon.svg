@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="28%" r="110%">
+      <stop offset="0" stop-color="#232941"/>
+      <stop offset="1" stop-color="#0b0d14"/>
+    </radialGradient>
+    <linearGradient id="lbl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#6d5ae0"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <circle cx="32" cy="32" r="22" fill="#14161f" stroke="#3a3f55" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="19" fill="none" stroke="#262a3a" stroke-width="1"/>
+  <circle cx="32" cy="32" r="16.5" fill="none" stroke="#20242f" stroke-width="1"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#262a3a" stroke-width="1"/>
+  <circle cx="32" cy="32" r="11.5" fill="none" stroke="#20242f" stroke-width="1"/>
+  <path d="M13.5 24 A20 20 0 0 1 24 13.5" fill="none" stroke="url(#sheen)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="8.5" fill="url(#lbl)"/>
+  <circle cx="32" cy="32" r="5.5" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1"/>
+  <circle cx="32" cy="32" r="2.7" fill="#0b0d14"/>
+</svg>
