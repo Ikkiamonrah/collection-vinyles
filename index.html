@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.33</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.34</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.33";
+const APPV = "1.0.34";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -207,6 +207,7 @@ let etatFilter = localStorage.getItem("etat_filter") || "";
 let genreFilter = localStorage.getItem("genre_filter") || "";
 let insOpen = false;
 let ghClosed = new Set();
+let lastList = [];
 function toggleGh(el) {
   const key = el.dataset.key;
   const body = el.nextElementSibling;
@@ -277,8 +278,9 @@ function renderList() {
       ${genreOpts.map(f=>`<option value="${esc(f)}"${genreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
+  <div class="row"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="margin-bottom:10px"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto">Surprise</button></div>`;
   let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
+  lastList = list;
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
@@ -348,6 +350,46 @@ function renderList() {
 }
 function filterList(v){ renderList(); document.getElementById("q").value = v; }
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
+
+/* ---------- Surprise et prix Discogs ---------- */
+function surprise() {
+  const pool = lastList.length ? lastList : records;
+  if (!pool.length) { toast("Aucun vinyle à tirer au sort"); return; }
+  const r = pool[Math.floor(Math.random() * pool.length)];
+  openForm({ idx: records.indexOf(r) });
+  toast("Surprise : " + [r.artiste, r.titre].filter(Boolean).join(" - "));
+}
+async function wishPrice(i) {
+  const w = wishes[i];
+  if (!w.artiste && !w.titre) { toast("Renseignez d'abord l'artiste et le titre"); return; }
+  const token = localStorage.getItem(TKEY);
+  if (!token) { toast("Configurez votre jeton Discogs dans Réglages"); return; }
+  try {
+    const r = await discogsSearch({ q: [w.artiste, w.titre].filter(Boolean).join(" "), type: "release" });
+    if (!r || !r.id) { toast("Référence Discogs introuvable"); return; }
+    let txt = "";
+    try {
+      const res = await fetch("https://api.discogs.com/marketplace/price-suggestions/" + r.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
+      if (res.ok) {
+        const s = await res.json();
+        const kk = ["Very Good Plus (VG+)", "Very Good (VG)", "Near Mint (NM)"].find(x => s[x] && s[x].value != null) || Object.keys(s)[0];
+        if (kk && s[kk] && s[kk].value != null) txt = s[kk].value.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (s[kk].currency || "");
+      }
+    } catch(e) {}
+    if (!txt) {
+      const res2 = await fetch("https://api.discogs.com/releases/" + r.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
+      if (res2.ok) {
+        const j = await res2.json();
+        if (j.lowest_price != null) txt = "dès " + j.lowest_price + " $";
+        if (j.num_for_sale != null) txt += (txt ? " · " : "") + j.num_for_sale + " en vente";
+      }
+    }
+    if (!txt) { toast("Prix indisponible pour cette référence"); return; }
+    wishes[i] = Object.assign({}, w, { prix: txt, prix_date: new Date().toISOString().slice(0,10) });
+    saveWl(); renderWish();
+    toast("Prix Discogs : " + txt);
+  } catch(e) { toast("Recherche de prix indisponible"); }
+}
 
 /* ---------- Partage de la wishlist ---------- */
 async function shareWishlist() {
@@ -429,8 +471,10 @@ function renderWish() {
           ${r.format?`<span class="tag">${esc(r.format)}</span>`:""}
           ${r.annee?`<span class="tag">${esc(r.annee)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
+          ${r.prix?`<span class="tag def">${esc(r.prix)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openWishForm(${i})">Modifier</button>
+          <button class="mod" onclick="event.stopPropagation();wishPrice(${i})">Prix</button>
           <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
           <button class="del" onclick="event.stopPropagation();delWish(${i})">Supprimer</button></div>
         </div>
@@ -585,7 +629,8 @@ function openWishForm(i, pre) {
     const rec = { barcode:document.getElementById("w_bc").value.trim(), artiste:document.getElementById("w_ar").value.trim(), titre:document.getElementById("w_ti").value.trim(),
       annee:document.getElementById("w_an").value.trim(), format:document.getElementById("w_fo").value,
       genre:document.getElementById("w_ge").value.trim(),
-      notes:document.getElementById("w_no").value.trim(), cover:wCover, titres:wTitres, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
+      notes:document.getElementById("w_no").value.trim(), cover:wCover, titres:wTitres,
+      prix:r.prix||"", prix_date:r.prix_date||"", ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
     if (!rec.artiste && !rec.titre) { toast("Renseignez au moins l'artiste ou le titre"); return; }
     if (isEdit) wishes[i] = rec; else wishes.push(rec);
     saveWl(); closeModal(); setView("wish"); toast("Souhait enregistré");
