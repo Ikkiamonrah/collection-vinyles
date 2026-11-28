@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#0b0d14" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cdefs%3E%3CradialGradient%20id='bg'%20cx='35%25'%20cy='28%25'%20r='110%25'%3E%3Cstop%20offset='0'%20stop-color='%23232941'/%3E%3Cstop%20offset='1'%20stop-color='%230b0d14'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='lbl'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23a78bfa'/%3E%3Cstop%20offset='1'%20stop-color='%236d5ae0'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='sh'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23fff'%20stop-opacity='.35'/%3E%3Cstop%20offset='1'%20stop-color='%23fff'%20stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='url(%23bg)'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='22'%20fill='%2314161f'%20stroke='%233a3f55'%20stroke-width='1.5'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='19'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='16.5'%20fill='none'%20stroke='%2320242f'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='14'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='11.5'%20fill='none'%20stroke='%2320242f'/%3E%3Cpath%20d='M13.5%2024%20A20%2020%200%200%201%2024%2013.5'%20fill='none'%20stroke='url(%23sh)'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='8.5'%20fill='url(%23lbl)'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='5.5'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.18'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='2.7'%20fill='%230b0d14'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b0d14'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='22'%20fill='%2314161f'%20stroke='%233a3f55'%20stroke-width='1.5'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='19'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='16.5'%20fill='none'%20stroke='%2320242f'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='14'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='11.5'%20fill='none'%20stroke='%2320242f'/%3E%3Cpath%20d='M13.5%2024%20A20%2020%200%200%201%2024%2013.5'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.35'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='8.5'%20fill='%23f97316'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='5.5'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.25'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='2.7'%20fill='%230b0d14'/%3E%3C/svg%3E" />
 <link rel="manifest" href="manifest.webmanifest" />
 <title>Vinyle Collection</title>
 <style>
@@ -130,7 +131,7 @@ function renderList() {
     <div class="stat"><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
   </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
-  const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
   h += list.length ? list.map(r => {
     const i = records.indexOf(r);
     return `<div class="card" onclick="openForm({idx:${i}})">
@@ -139,6 +140,7 @@ function renderList() {
         <div class="t">${esc(r.artiste)} — ${esc(r.titre)}</div>
         <div class="s">${r.format?esc(r.format):""}${r.annee?" · "+esc(r.annee):""}${r.barcode?" · Code: "+esc(r.barcode):""}</div>
         ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
+        ${r.defaut?`<span class="tag" style="background:rgba(249,115,22,.15);color:#fdba74">${esc(r.defaut)}</span>`:""}
         ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
         ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
         <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
@@ -255,9 +257,13 @@ function openForm(rec = {}) {
     <div><label>Format</label><select id="f_fo">
       ${["","LP 33⅓ tour","45 tour","EP","Maxi 45 tour","Album double","Live","Autre"].map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
-    <label>État</label><select id="f_et">
+    <label>État</label><select id="f_et" onchange="toggleDef()">
       ${["","Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].map(f=>`<option ${r.etat===f?"selected":""}>${f}</option>`).join("")}
     </select>
+    <div id="defWrap" style="display:${r.etat==="Usé, bruits de surface"?"block":"none"}">
+      <label>Défauts constatés (piste concernée, nature du défaut)</label>
+      <input id="f_de" value="${esc(r.defaut||"")}" placeholder="Ex. : saut de la piste 3, craquement continu piste 1...">
+    </div>
     <label>Genre</label><input id="f_ge" value="${esc(r.genre||"")}" placeholder="Rock, Jazz, Électro...">
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
@@ -286,6 +292,7 @@ function openForm(rec = {}) {
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
       format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
+      defaut:document.getElementById("f_de").value.trim(),
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
     if (i !== null) records[i] = rec2; else records.push(rec2);
@@ -293,6 +300,10 @@ function openForm(rec = {}) {
   };
 }
 function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+function toggleDef(){
+  const et = document.getElementById("f_et").value;
+  document.getElementById("defWrap").style.display = (et === "Usé, bruits de surface") ? "block" : "none";
+}
 
 /* ---------- Réglages ---------- */
 let deferredPrompt = null;
@@ -340,8 +351,8 @@ document.getElementById("btnSet").onclick = () => {
 };
 
 /* ---------- Exports ---------- */
-const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Genre","Notes","Pochette","Ajouté le"];
-const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.genre,r.notes,r.cover,r.ajoute];
+const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Défauts","Genre","Notes","Pochette","Ajouté le"];
+const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.defaut,r.genre,r.notes,r.cover,r.ajoute];
 
 document.getElementById("btnCsv").onclick = () => {
   const rows = records.map(r => rowOf(r).map(v=>'"'+String(v||"").replace(/"/g,'""')+'"').join(";"));
@@ -387,7 +398,7 @@ document.getElementById("btnXlsx").onclick = () => {
     }).join("")+"</row>").join("");
   const sheet1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rowsXml+'</sheetData>'+
-    '<cols><col min="1" max="10" width="16" customWidth="1"/></cols></worksheet>';
+    '<cols><col min="1" max="11" width="16" customWidth="1"/></cols></worksheet>';
   const enc = new TextEncoder();
   const blob = zipFiles([
     {name:"[Content_Types].xml", data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')},
