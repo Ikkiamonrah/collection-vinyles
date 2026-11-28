@@ -148,7 +148,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.17</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.18</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -167,7 +167,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.17";
+const APPV = "1.0.18";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -366,17 +366,11 @@ function renderWish() {
   } else {
     h += list.map(r => {
       const i = wishes.indexOf(r);
-      const sub = [r.annee, r.format, r.notes].filter(Boolean).join(" · ");
       return `<div class="card compact" onclick="openWishForm(${i})">
-        ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>`}
+        ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.artiste)}</div>
           <div class="s2">${esc(r.titre)}</div>
-          ${sub?`<div class="s2">${esc(sub)}</div>`:""}
-          <div style="margin-top:6px">
-            <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
-            <button class="del" onclick="event.stopPropagation();delWish(${i})">Supprimer</button>
-          </div>
         </div>
       </div>`;
     }).join("");

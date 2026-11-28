@@ -1,5 +1,5 @@
-/* Vinyle Collection - service worker - cache v18 */
-const CACHE = "vinyles-v18";
+/* Vinyle Collection - service worker - cache v19 */
+const CACHE = "vinyles-v19";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map(a => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting()));
