@@ -183,33 +183,63 @@ function fromResult(r) {
     cover: r.cover_image || r.thumb || "" };
 }
 
-/* ---------- Pochette (MusicBrainz + Cover Art Archive, sans jeton) ---------- */
+/* ---------- Pochette et métadonnées (MusicBrainz + Cover Art Archive, sans jeton) ---------- */
 async function fetchCover(artiste, titre) {
+  let out = { cover: "", artiste: "", titre: "", annee: "", format: "", genre: "" };
   try {
     const q = encodeURIComponent('artist:"' + artiste + '" AND releasegroup:"' + titre + '"');
     const res = await fetch("https://musicbrainz.org/ws/2/release-group?query=" + q + "&fmt=json&limit=5",
       { headers: { "Accept": "application/json" } });
-    if (!res.ok) return "";
+    if (!res.ok) return out;
     const j = await res.json();
     const groups = j["release-groups"] || [];
-    if (!groups.length) return "";
+    if (!groups.length) return out;
     const t = titre.toLowerCase();
     const exact = groups.find(g => (g.title||"").toLowerCase() === t) || groups.find(g => (g.title||"").toLowerCase().includes(t));
     const rg = exact || groups[0];
-    if (!rg || !rg.id) return "";
+    if (!rg || !rg.id) return out;
     for (const tail of ["front-500", "front"]) {
-      const img = await fetch("https://coverartarchive.org/release-group/" + rg.id + "/" + tail);
-      if (img.ok && (img.headers.get("content-type")||"").startsWith("image")) return img.url;
+      try {
+        const img = await fetch("https://coverartarchive.org/release-group/" + rg.id + "/" + tail);
+        if (img.ok && (img.headers.get("content-type")||"").startsWith("image")) { out.cover = img.url; break; }
+      } catch(e) {}
     }
+    out.titre = rg.title || "";
+    const ac = (rg["artist-credit"]||[])[0];
+    out.artiste = (ac && (ac.name || (ac.artist && ac.artist.name))) || "";
+    out.annee = String(rg["first-release-date"] || "").slice(0,4);
+    const pt = String(rg["primary-type"] || "").toLowerCase();
+    if (pt === "album") out.format = "LP 33⅓ tour";
+    else if (pt === "ep") out.format = "EP";
+    else if (pt === "single") out.format = "45 tour";
+    try {
+      const rd = await fetch("https://musicbrainz.org/ws/2/release-group/" + rg.id + "?inc=genres&fmt=json",
+        { headers: { "Accept": "application/json" } });
+      if (rd.ok) {
+        const gj = await rd.json();
+        out.genre = (gj.genres || []).sort((a,b)=>(b.count||0)-(a.count||0)).slice(0,2).map(g=>g.name).join(", ");
+      }
+    } catch(e) {}
   } catch(e) {}
-  return "";
+  return out;
 }
 async function coverFallback(artiste, titre) {
-  let c = await fetchCover(artiste, titre);
-  if (!c && localStorage.getItem(TKEY)) {
-    try { const r2 = await discogsSearch({ q: artiste + " " + titre, type: "release" }); if (r2) c = r2.cover_image || r2.thumb || ""; } catch(e) {}
+  let out = await fetchCover(artiste, titre);
+  if (!out.cover && localStorage.getItem(TKEY)) {
+    try {
+      const r2 = await discogsSearch({ q: artiste + " " + titre, type: "release" });
+      if (r2) {
+        const d = fromResult(r2);
+        out.cover = out.cover || d.cover;
+        out.artiste = out.artiste || d.artiste;
+        out.titre = out.titre || d.titre;
+        out.annee = out.annee || d.annee;
+        out.format = out.format || d.format;
+        out.genre = out.genre || d.genre;
+      }
+    } catch(e) {}
   }
-  return c;
+  return out;
 }
 
 /* ---------- Scanner ---------- */
@@ -322,11 +352,16 @@ function openForm(rec = {}) {
     const ti = document.getElementById("f_ti").value.trim();
     if (!ar || !ti) { toast("Renseignez d'abord l'artiste et le titre"); return; }
     const btn = document.getElementById("f_pc"); btn.disabled = true; btn.textContent = "Recherche de la pochette...";
-    const c = await coverFallback(ar, ti);
+    const d = await coverFallback(ar, ti);
     btn.disabled = false; btn.textContent = "Rechercher la pochette automatiquement";
-    if (!c) { toast("Pochette introuvable sur les bases publiques"); return; }
-    formCover = c; const img = document.getElementById("f_img"); img.src = c; img.style.display = "block";
-    toast("Pochette trouvée");
+    if (!d.cover) { toast("Pochette introuvable sur les bases publiques"); return; }
+    formCover = d.cover;
+    const img = document.getElementById("f_img"); img.src = d.cover; img.style.display = "block";
+    let comp = 0;
+    if (!document.getElementById("f_an").value.trim() && d.annee) { document.getElementById("f_an").value = d.annee; comp++; }
+    if (!document.getElementById("f_fo").value && d.format) { document.getElementById("f_fo").value = d.format; comp++; }
+    if (!document.getElementById("f_ge").value.trim() && d.genre) { document.getElementById("f_ge").value = d.genre; comp++; }
+    toast(comp ? "Pochette trouvée, " + comp + " champ(s) complété(s)" : "Pochette trouvée");
   };
   document.getElementById("f_save").onclick = () => {
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
@@ -342,8 +377,15 @@ function openForm(rec = {}) {
       const idx = i !== null ? i : records.length - 1;
       (async () => {
         try {
-          const c = await coverFallback(rec2.artiste, rec2.titre);
-          if (c && records[idx]) { records[idx].cover = c; save(); renderList(); toast("Pochette récupérée automatiquement"); }
+          const d = await coverFallback(rec2.artiste, rec2.titre);
+          if (d && records[idx]) {
+            let ch = 0;
+            if (d.cover && !records[idx].cover) { records[idx].cover = d.cover; ch++; }
+            if (d.annee && !records[idx].annee) { records[idx].annee = d.annee; ch++; }
+            if (d.format && !records[idx].format) { records[idx].format = d.format; ch++; }
+            if (d.genre && !records[idx].genre) { records[idx].genre = d.genre; ch++; }
+            if (ch) { save(); renderList(); toast("Fiche complétée automatiquement (" + ch + " champ(s))"); }
+          }
         } catch(e) {}
       })();
     }
