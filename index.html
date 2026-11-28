@@ -123,8 +123,7 @@
   .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
   .ibar-f { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
   .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chip { background:rgba(139,92,246,.15); color:var(--accenttx); border-radius:6px; padding:2px 8px; font-size:11px; }
+  .ibar .ibar-g { flex:0 0 100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
   .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
@@ -150,7 +149,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.13</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.14</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -166,6 +165,7 @@
 
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
+const APPV = "1.0.14";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -211,9 +211,10 @@ function renderList() {
   const gen = {};
   records.forEach(r => String(r.genre||"").split(",").forEach(g => { g = g.trim(); if (g) gen[g] = (gen[g]||0)+1; }));
   const genKeys = Object.keys(gen).sort((a,b)=>gen[b]-gen[a]||a.localeCompare(b,"fr")).slice(0,10);
+  const genMax = genKeys.length ? Math.max(...genKeys.map(k=>gen[k])) : 1;
   let insBody = "";
   if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map(k=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
-  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div><div class="chips">` + genKeys.map(g=>`<span class="chip">${esc(g)} · ${gen[g]}</span>`).join("") + `</div>`;
+  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map(g=>`<div class="ibar"><span class="ibar-g">${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
   if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
   let h = `<div class="stats">
     <div class="stat"><b>${n}</b><span>Vinyles</span></div>
@@ -631,6 +632,13 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
     <button class="btn sec sm" id="s_test">Tester</button></div>
     <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
+    <label>Sauvegarde de la collection</label>
+    <div class="row">
+      <button class="btn sec sm" id="s_export">Exporter (JSON)</button>
+      <button class="btn sec sm" id="s_import">Importer une sauvegarde</button>
+    </div>
+    <input type="file" id="s_file" accept=".json,application/json" style="display:none">
+    <p class="hint">L'export produit un fichier JSON contenant vos vinyles et la mémoire des pochettes par code-barres. Conservez-le hors du téléphone (Drive, e-mail...). L'import remplace la collection actuelle après confirmation.</p>
     <label>Thème de l'interface</label>
     <div class="viewbar" id="themeBar">
       <button data-t="dark" class="${themeMode==="dark"?"act":""}">Sombre</button>
@@ -661,6 +669,31 @@ document.getElementById("btnSet").onclick = () => {
   document.querySelectorAll("#themeBar button").forEach(b => {
     b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
   });
+  document.getElementById("s_export").onclick = () => {
+    const data = { app: "Vinyle Collection", version: APPV, date: new Date().toISOString().slice(0,10), records, bc_cache: bcCache };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    dl(blob, "sauvegarde_vinyles_" + new Date().toISOString().slice(0,10) + ".json");
+    toast("Sauvegarde téléchargée");
+  };
+  document.getElementById("s_import").onclick = () => document.getElementById("s_file").click();
+  document.getElementById("s_file").onchange = (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(rd.result);
+        const list = Array.isArray(j) ? j : (Array.isArray(j.records) ? j.records : null);
+        if (!list) { toast("Fichier de sauvegarde invalide"); ev.target.value = ""; return; }
+        if (!confirm("Remplacer la collection actuelle (" + records.length + " vinyles) par celle du fichier (" + list.length + " vinyles) ?")) { ev.target.value = ""; return; }
+        records = list.map(r => ({ barcode: r.barcode||"", artiste: r.artiste||"", titre: r.titre||"", annee: r.annee||"", format: r.format||"", etat: r.etat||"", genre: r.genre||"", notes: r.notes||"", defaut: r.defaut||"", cover: r.cover||"", ajoute: r.ajoute||"" }));
+        if (j.bc_cache && typeof j.bc_cache === "object") { bcCache = j.bc_cache; saveCache(); }
+        save(); closeModal(); setView("liste"); toast("Collection restaurée : " + records.length + " vinyles");
+      } catch(err) { toast("Lecture du fichier impossible"); }
+      ev.target.value = "";
+    };
+    rd.readAsText(f);
+  };
   document.getElementById("btnInstall").onclick = async () => {
     if (!deferredPrompt) { toast("Utilisez le menu Chrome : Ajouter à l'écran d'accueil"); return; }
     deferredPrompt.prompt();
@@ -744,7 +777,7 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 
 /* ---------- Service worker (PWA) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js?v=1.0.13").then((reg) => {
+  navigator.serviceWorker.register("sw.js?v=" + APPV).then((reg) => {
     reg.update().catch(()=>{});
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
