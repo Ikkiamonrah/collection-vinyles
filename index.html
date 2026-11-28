@@ -104,6 +104,13 @@
   nav button.act { color:var(--mod); }
   .empty { text-align:center; color:var(--muted2); padding:48px 20px; line-height:1.7; }
   .empty svg { width:54px; height:54px; margin-bottom:12px; opacity:.5; }
+  .addmenu { padding:8px 0 24px; }
+  .addmenu h3 { margin:6px 0 14px; font-size:16px; }
+  .addcard { display:flex; align-items:center; gap:14px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; color:var(--fg); text-align:left; }
+  .addcard:active { border-color:var(--accent); }
+  .addcard svg { flex:0 0 auto; color:var(--accenttx); }
+  .addcard b { display:block; font-size:15px; }
+  .addcard small { display:block; color:var(--muted); font-size:12.5px; margin-top:3px; line-height:1.4; }
   .del { color:var(--del); background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
   .mod { color:var(--mod); background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
   .head-actions { margin-left:auto; display:flex; gap:8px; }
@@ -161,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.28</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.29</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -179,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.28";
+const APPV = "1.0.29";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -358,10 +365,6 @@ function renderWish() {
   else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   let h = `<div class="statline"><div><b>${wishes.length}</b>Souhaits</div><div><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div><div><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b>Formats</div></div>
-  <div class="row" style="margin-bottom:12px">
-    <button class="btn sec" onclick="startScan('wishlist')">Scanner</button>
-    <button class="btn" onclick="openWishForm()">+ Ajouter un souhait</button>
-  </div>
   <div class="viewbar">
     <button class="${wishMode==="compact"?"act":""}" onclick="setWishMode('compact')">Compacte</button>
     <button class="${wishMode==="detail"?"act":""}" onclick="setWishMode('detail')">Détails</button>
@@ -382,7 +385,7 @@ function renderWish() {
   </div>
   <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)">`;
   if (!list.length) {
-    h += `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Ajoutez ici les vinyles que vous recherchez."}</div>`;
+    h += `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
     main.innerHTML = h; return;
   }
   if (wishMode === "mosaic") {
@@ -467,7 +470,8 @@ function openWishForm(i, pre) {
     <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
     <input type="file" id="w_photo" accept="image/*" style="display:none">
     <button class="btn sec sm" id="w_pc" style="width:100%;margin-bottom:10px">Rechercher la pochette automatiquement</button>
-    <label>Code-barres</label><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel">
+    <label>Code-barres</label>
+    <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px"><button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button></div>
     <label>Artiste</label><input id="w_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="w_ti" value="${esc(r.titre||"")}">
     <div class="row"><div><label>Année</label><input id="w_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
@@ -488,6 +492,7 @@ function openWishForm(i, pre) {
     rd.readAsDataURL(f);
     e.target.value = "";
   };
+  document.getElementById("w_scan").onclick = () => startScan("wishlist");
   document.getElementById("w_pc").onclick = async () => {
     const ar = document.getElementById("w_ar").value.trim();
     const ti = document.getElementById("w_ti").value.trim();
@@ -1170,11 +1175,29 @@ document.getElementById("btnXlsx").onclick = () => {
 };
 function dl(blob, name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); }
 
+/* ---------- Menu d'ajout ---------- */
+function renderAddMenu() {
+  const main = document.getElementById("main");
+  main.innerHTML = `<div class="addmenu">
+    <h3>Que souhaitez-vous ajouter ?</h3>
+    <button class="addcard" id="add_coll">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <span><b>Ajouter à la collection</b><small>Un vinyle que vous possédez</small></span>
+    </button>
+    <button class="addcard" id="add_wish">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      <span><b>Ajouter à la wishlist</b><small>Un vinyle que vous recherchez</small></span>
+    </button>
+  </div>`;
+  document.getElementById("add_coll").onclick = () => openForm({});
+  document.getElementById("add_wish").onclick = () => openWishForm();
+}
+
 /* ---------- Navigation ---------- */
 function setView(v) {
   view = v;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("act", b.dataset.v === v));
-  if (v === "ajout") { openForm({}); return; }
+  if (v === "ajout") { renderAddMenu(); return; }
   if (v === "wish") { renderWish(); return; }
   renderList();
 }
