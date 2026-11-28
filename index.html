@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="fr">
 <head>
@@ -183,6 +182,35 @@ function fromResult(r) {
     cover: r.cover_image || r.thumb || "" };
 }
 
+/* ---------- Pochette (MusicBrainz + Cover Art Archive, sans jeton) ---------- */
+async function fetchCover(artiste, titre) {
+  try {
+    const q = encodeURIComponent('artist:"' + artiste + '" AND releasegroup:"' + titre + '"');
+    const res = await fetch("https://musicbrainz.org/ws/2/release-group?query=" + q + "&fmt=json&limit=5",
+      { headers: { "Accept": "application/json" } });
+    if (!res.ok) return "";
+    const j = await res.json();
+    const groups = j["release-groups"] || [];
+    if (!groups.length) return "";
+    const t = titre.toLowerCase();
+    const exact = groups.find(g => (g.title||"").toLowerCase() === t) || groups.find(g => (g.title||"").toLowerCase().includes(t));
+    const rg = exact || groups[0];
+    if (!rg || !rg.id) return "";
+    for (const tail of ["front-500", "front"]) {
+      const img = await fetch("https://coverartarchive.org/release-group/" + rg.id + "/" + tail);
+      if (img.ok && (img.headers.get("content-type")||"").startsWith("image")) return img.url;
+    }
+  } catch(e) {}
+  return "";
+}
+async function coverFallback(artiste, titre) {
+  let c = await fetchCover(artiste, titre);
+  if (!c && localStorage.getItem(TKEY)) {
+    try { const r2 = await discogsSearch({ q: artiste + " " + titre, type: "release" }); if (r2) c = r2.cover_image || r2.thumb || ""; } catch(e) {}
+  }
+  return c;
+}
+
 /* ---------- Scanner ---------- */
 let stream = null, detector = null, scanning = false;
 async function startScan() {
@@ -253,6 +281,7 @@ function openForm(rec = {}) {
     <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="f_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="f_ti" value="${esc(r.titre||"")}">
+    <button class="btn sec sm" id="f_pc" style="width:100%">Rechercher la pochette automatiquement</button>
     <div class="row"><div><label>Année</label><input id="f_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="f_fo">
       ${["","LP 33⅓ tour","45 tour","EP","Maxi 45 tour","Album double","Live","Autre"].map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
@@ -287,6 +316,17 @@ function openForm(rec = {}) {
       toast("Fiche complétée depuis Discogs");
     } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
   };
+  document.getElementById("f_pc").onclick = async () => {
+    const ar = document.getElementById("f_ar").value.trim();
+    const ti = document.getElementById("f_ti").value.trim();
+    if (!ar || !ti) { toast("Renseignez d'abord l'artiste et le titre"); return; }
+    const btn = document.getElementById("f_pc"); btn.disabled = true; btn.textContent = "Recherche de la pochette...";
+    const c = await coverFallback(ar, ti);
+    btn.disabled = false; btn.textContent = "Rechercher la pochette automatiquement";
+    if (!c) { toast("Pochette introuvable sur les bases publiques"); return; }
+    formCover = c; const img = document.getElementById("f_img"); img.src = c; img.style.display = "block";
+    toast("Pochette trouvée");
+  };
   document.getElementById("f_save").onclick = () => {
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
@@ -297,6 +337,15 @@ function openForm(rec = {}) {
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
     if (i !== null) records[i] = rec2; else records.push(rec2);
     save(); closeModal(); setView("liste"); toast("Vinyle enregistré");
+    if (!rec2.cover && rec2.artiste && rec2.titre) {
+      const idx = i !== null ? i : records.length - 1;
+      (async () => {
+        try {
+          const c = await coverFallback(rec2.artiste, rec2.titre);
+          if (c && records[idx]) { records[idx].cover = c; save(); renderList(); toast("Pochette récupérée automatiquement"); }
+        } catch(e) {}
+      })();
+    }
   };
 }
 function closeModal(){ document.getElementById("modal").classList.remove("open"); }
