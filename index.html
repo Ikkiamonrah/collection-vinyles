@@ -131,7 +131,7 @@
   .ibar { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
   .ibar span { flex:0 0 88px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
-  .ibar-f { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .ibar-f { --h:262; height:100%; background:linear-gradient(90deg, hsl(var(--h) 82% 64%), hsl(calc(var(--h) + 22) 78% 56%)); }
   .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
   .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
@@ -158,7 +158,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.26</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.27</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -176,7 +176,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.26";
+const APPV = "1.0.27";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -236,8 +236,8 @@ function renderList() {
   const genKeys = Object.keys(gen).sort((a,b)=>gen[b]-gen[a]||a.localeCompare(b,"fr")).slice(0,10);
   const genMax = genKeys.length ? Math.max(...genKeys.map(k=>gen[k])) : 1;
   let insBody = "";
-  if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map(k=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
-  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map(g=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
+  if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map((k,i)=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,decKeys.length-1))};width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
+  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map((g,i)=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,genKeys.length-1))};width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
   if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
   let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div></div>
   <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
