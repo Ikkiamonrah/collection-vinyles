@@ -119,11 +119,10 @@
   .ins[open] summary::before { content:"▾ "; }
   .ins-h { font-size:10.5px; color:var(--muted2); text-transform:uppercase; letter-spacing:.7px; margin:10px 0 6px; }
   .ibar { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
-  .ibar span { flex:0 0 42px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .ibar span { flex:0 0 88px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
   .ibar-f { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
   .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
-  .ibar .ibar-g { flex:0 0 100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
   .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
@@ -149,7 +148,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.14</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.15</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -165,7 +164,7 @@
 
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
-const APPV = "1.0.14";
+const APPV = "1.0.15";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -214,7 +213,7 @@ function renderList() {
   const genMax = genKeys.length ? Math.max(...genKeys.map(k=>gen[k])) : 1;
   let insBody = "";
   if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map(k=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
-  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map(g=>`<div class="ibar"><span class="ibar-g">${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
+  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map(g=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
   if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
   let h = `<div class="stats">
     <div class="stat"><b>${n}</b><span>Vinyles</span></div>
