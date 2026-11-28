@@ -113,7 +113,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:#5c6478;font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.10</footer>
+<footer style="text-align:center;color:#5c6478;font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.11</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -644,7 +644,11 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 
 /* ---------- Service worker (PWA) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=1.0.11").then((reg) => {
+    reg.update().catch(()=>{});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  }).catch(()=>{});
 }
 renderList();
 </script>
