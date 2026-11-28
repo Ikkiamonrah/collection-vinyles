@@ -324,7 +324,8 @@ function openForm(rec = {}) {
       <label>Défauts constatés (piste concernée, nature du défaut)</label>
       <input id="f_de" value="${esc(r.defaut||"")}" placeholder="Ex. : saut de la piste 3, craquement continu piste 1...">
     </div>
-    <label>Genre</label><input id="f_ge" value="${esc(r.genre||"")}" placeholder="Rock, Jazz, Électro...">
+    <label>Genre</label><input id="f_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
+    <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
   document.getElementById("f_dg").onclick = async () => {
