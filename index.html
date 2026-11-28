@@ -158,7 +158,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.24</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.25</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -176,7 +176,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.24";
+const APPV = "1.0.25";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -469,7 +469,7 @@ function openWishForm(i, pre) {
     <label>Titre</label><input id="w_ti" value="${esc(r.titre||"")}">
     <div class="row"><div><label>Année</label><input id="w_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="w_fo">
-      ${["","LP 33⅓ tour","45 tour","EP","Maxi 45 tour","Album double","Live","Autre"].map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
+      ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
     <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
     <div class="row"><button class="btn" id="w_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
@@ -529,11 +529,12 @@ function fromResult(r) {
   const parts = String(r.title||"").split(/\s[-–]\s/);
   const fmts = (r.format||[]).join(", ");
   let format = "";
-  if (/LP/i.test(fmts)) format = "LP 33⅓ tour";
-  else if (/EP/i.test(fmts)) format = "EP";
-  else if (/7"/.test(fmts)) format = "45 tour";
-  else if (/12"/.test(fmts)) format = "Maxi 45 tour";
-  else if (/Vinyl/i.test(fmts)) format = "LP 33⅓ tour";
+  if (/Shellac/i.test(fmts)) format = "78 tours";
+  else if (/LP/i.test(fmts)) format = "33 tours";
+  else if (/EP/i.test(fmts)) format = "45 tours";
+  else if (/7"/.test(fmts)) format = "45 tours";
+  else if (/12"/.test(fmts)) format = "33 tours";
+  else if (/Vinyl/i.test(fmts)) format = "33 tours";
   return { artiste: parts[0]||"", titre: parts.slice(1).join(" - ")||"Sans titre",
     annee: r.year||"", format, genre: (r.genre||[]).slice(0,2).join(", "),
     cover: r.cover_image || r.thumb || "" };
@@ -565,9 +566,9 @@ async function fetchCover(artiste, titre) {
     out.artiste = (ac && (ac.name || (ac.artist && ac.artist.name))) || "";
     out.annee = String(rg["first-release-date"] || "").slice(0,4);
     const pt = String(rg["primary-type"] || "").toLowerCase();
-    if (pt === "album") out.format = "LP 33⅓ tour";
-    else if (pt === "ep") out.format = "EP";
-    else if (pt === "single") out.format = "45 tour";
+    if (pt === "album") out.format = "33 tours";
+    else if (pt === "ep") out.format = "45 tours";
+    else if (pt === "single") out.format = "45 tours";
     try {
       const rd = await fetch("https://musicbrainz.org/ws/2/release-group/" + rg.id + "?inc=genres&fmt=json",
         { headers: { "Accept": "application/json" } });
@@ -615,9 +616,10 @@ async function barcodePrefill(code) {
     out.titre = rel.title || "";
     out.annee = String(rel.date || "").slice(0,4);
     const fmt = ((rel.media||[])[0]||{}).format || "";
-    if (/7"/.test(fmt)) out.format = "45 tour";
-    else if (/12"/.test(fmt)) out.format = "Maxi 45 tour";
-    else if (/vinyl/i.test(fmt)) out.format = "LP 33⅓ tour";
+    if (/7"/.test(fmt)) out.format = "45 tours";
+    else if (/12"/.test(fmt)) out.format = "33 tours";
+    else if (/shellac/i.test(fmt)) out.format = "78 tours";
+    else if (/vinyl/i.test(fmt)) out.format = "33 tours";
     const rgId = rel["release-group"] && rel["release-group"].id;
     if (rgId) {
       try {
@@ -850,7 +852,7 @@ function openForm(rec = {}) {
     <button class="btn sec sm" id="f_pc" style="width:100%">Rechercher la pochette automatiquement</button>
     <div class="row"><div><label>Année</label><input id="f_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="f_fo">
-      ${["","LP 33⅓ tour","45 tour","EP","Maxi 45 tour","Album double","Live","Autre"].map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
+      ${(r.format && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["","33 tours","45 tours","78 tours"]).map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
     <label>État</label><select id="f_et" onchange="toggleDef()">
       ${["","Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].map(f=>`<option ${r.etat===f?"selected":""}>${f}</option>`).join("")}
