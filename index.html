@@ -57,10 +57,9 @@
   .btn.sm { padding:8px 11px; font-size:13px; }
   .btn:disabled { opacity:.5; }
   .wrap { padding:16px; max-width:640px; margin:0 auto; }
-  .stats { display:flex; gap:10px; margin-bottom:14px; }
-  .stat { flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 6px; text-align:center; }
-  .stat b { display:block; font-size:21px; font-weight:700; background:linear-gradient(135deg,var(--grad1),var(--grad2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .stat span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+  .statline { display:flex; justify-content:space-around; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:7px 6px; margin-bottom:12px; }
+  .statline div { font-size:12px; color:var(--muted); }
+  .statline b { font-size:15px; font-weight:700; background:linear-gradient(135deg,var(--grad1),var(--grad2)); -webkit-background-clip:text; background-clip:text; color:transparent; margin-right:3px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px;
     display:flex; gap:12px; transition: border-color .2s; }
   .card:active { border-color: var(--accent); }
@@ -148,7 +147,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.18</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.19</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -167,7 +166,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.18";
+const APPV = "1.0.19";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -220,11 +219,7 @@ function renderList() {
   if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map(k=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
   if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map(g=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
   if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
-  let h = `<div class="stats">
-    <div class="stat"><b>${n}</b><span>Vinyles</span></div>
-    <div class="stat"><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b><span>Artistes</span></div>
-    <div class="stat"><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
-  </div>
+  let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div><div><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b>Formats</div></div>
   <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
@@ -311,11 +306,7 @@ function renderWish() {
   else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  let h = `<div class="stats">
-    <div class="stat"><b>${wishes.length}</b><span>Souhaits</span></div>
-    <div class="stat"><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b><span>Artistes</span></div>
-    <div class="stat"><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
-  </div>
+  let h = `<div class="statline"><div><b>${wishes.length}</b>Souhaits</div><div><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div><div><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b>Formats</div></div>
   <button class="btn" style="width:100%;margin-bottom:12px" onclick="openWishForm()">+ Ajouter un souhait</button>
   <div class="viewbar">
     <button class="${wishMode==="compact"?"act":""}" onclick="setWishMode('compact')">Compacte</button>
@@ -343,7 +334,7 @@ function renderWish() {
     h += `<div class="mosaic">` + list.map(r => {
       const i = wishes.indexOf(r);
       return `<div class="tile" onclick="openWishForm(${i})">
-        ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>`}
+        ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
       </div>`; }).join("") + `</div>`;
   } else if (wishMode === "detail") {
