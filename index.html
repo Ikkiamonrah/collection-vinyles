@@ -148,7 +148,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.16</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.17</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -167,7 +167,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.16";
+const APPV = "1.0.17";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -295,37 +295,92 @@ function filterList(v){ renderList(); document.getElementById("q").value = v; }
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
 
 /* ---------- Wishlist ---------- */
+let wishMode = localStorage.getItem("wish_mode") || "compact";
+function setWishMode(m){ wishMode = m; localStorage.setItem("wish_mode", m); renderWish(); }
+let wishSort = localStorage.getItem("wish_sort") || "recent";
+function setWishSort(s){ wishSort = s; localStorage.setItem("wish_sort", s); renderWish(); }
+let wishFmtFilter = localStorage.getItem("wish_fmt_filter") || "";
+function setWishFmtFilter(v){ wishFmtFilter = v; localStorage.setItem("wish_fmt_filter", v); renderWish(); }
 function renderWish() {
   const main = document.getElementById("main");
   const prevQ = (document.getElementById("wq")||{}).value || "";
-  const list = wishes.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.annee,r.format,r.notes].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  const wfmtOpts = [...new Set(wishes.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.annee,r.format,r.notes].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
+  if (wishSort === "recent") list = list.slice().reverse();
+  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
+  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   let h = `<div class="stats">
     <div class="stat"><b>${wishes.length}</b><span>Souhaits</span></div>
     <div class="stat"><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b><span>Artistes</span></div>
     <div class="stat"><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
   </div>
   <button class="btn" style="width:100%;margin-bottom:12px" onclick="openWishForm()">+ Ajouter un souhait</button>
+  <div class="viewbar">
+    <button class="${wishMode==="compact"?"act":""}" onclick="setWishMode('compact')">Compacte</button>
+    <button class="${wishMode==="detail"?"act":""}" onclick="setWishMode('detail')">Détails</button>
+    <button class="${wishMode==="mosaic"?"act":""}" onclick="setWishMode('mosaic')">Mosaïque</button>
+  </div>
+  <div class="fbar">
+    <select onchange="setWishSort(this.value)" aria-label="Tri des souhaits">
+      <option value="recent"${wishSort==="recent"?" selected":""}>Tri : Récents</option>
+      <option value="artiste"${wishSort==="artiste"?" selected":""}>Tri : Artiste</option>
+      <option value="annee"${wishSort==="annee"?" selected":""}>Tri : Année</option>
+      <option value="format"${wishSort==="format"?" selected":""}>Tri : Format</option>
+    </select>
+    <select onchange="setWishFmtFilter(this.value)" aria-label="Filtre format des souhaits">
+      <option value=""${wishFmtFilter===""?" selected":""}>Format : tous</option>
+      ${wfmtOpts.map(f=>`<option value="${esc(f)}"${wishFmtFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
+    </select>
+  </div>
   <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)">`;
   if (!list.length) {
-    h += `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à votre recherche.":"Aucun souhait pour l'instant.<br>Ajoutez ici les vinyles que vous recherchez."}</div>`;
+    h += `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Ajoutez ici les vinyles que vous recherchez."}</div>`;
     main.innerHTML = h; return;
   }
-  h += list.map(r => {
-    const i = wishes.indexOf(r);
-    const sub = [r.annee, r.format, r.notes].filter(Boolean).join(" · ");
-    return `<div class="card compact" onclick="openWishForm(${i})">
-      ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>`}
-      <div style="flex:1;min-width:0">
-        <div class="t2">${esc(r.artiste)}</div>
-        <div class="s2">${esc(r.titre)}</div>
-        ${sub?`<div class="s2">${esc(sub)}</div>`:""}
-        <div style="margin-top:6px">
+  if (wishMode === "mosaic") {
+    h += `<div class="mosaic">` + list.map(r => {
+      const i = wishes.indexOf(r);
+      return `<div class="tile" onclick="openWishForm(${i})">
+        ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>`}
+        <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
+      </div>`; }).join("") + `</div>`;
+  } else if (wishMode === "detail") {
+    h += list.map(r => {
+      const i = wishes.indexOf(r);
+      const sub = [r.annee, r.format].filter(Boolean).join(" · ");
+      return `<div class="card" onclick="openWishForm(${i})">
+        ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+        <div class="body">
+          <div class="t">${esc(r.artiste)} · ${esc(r.titre)}</div>
+          ${sub?`<div class="s">${esc(sub)}</div>`:""}
+          ${r.format?`<span class="tag">${esc(r.format)}</span>`:""}
+          ${r.annee?`<span class="tag">${esc(r.annee)}</span>`:""}
+          ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+          <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openWishForm(${i})">Modifier</button>
           <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
-          <button class="del" onclick="event.stopPropagation();delWish(${i})">Supprimer</button>
+          <button class="del" onclick="event.stopPropagation();delWish(${i})">Supprimer</button></div>
         </div>
-      </div>
-    </div>`;
-  }).join("");
+      </div>`; }).join("");
+  } else {
+    h += list.map(r => {
+      const i = wishes.indexOf(r);
+      const sub = [r.annee, r.format, r.notes].filter(Boolean).join(" · ");
+      return `<div class="card compact" onclick="openWishForm(${i})">
+        ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>`}
+        <div style="flex:1;min-width:0">
+          <div class="t2">${esc(r.artiste)}</div>
+          <div class="s2">${esc(r.titre)}</div>
+          ${sub?`<div class="s2">${esc(sub)}</div>`:""}
+          <div style="margin-top:6px">
+            <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
+            <button class="del" onclick="event.stopPropagation();delWish(${i})">Supprimer</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
   main.innerHTML = h;
 }
 function filterWish(v){ renderWish(); document.getElementById("wq").value = v; }
