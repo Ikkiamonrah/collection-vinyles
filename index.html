@@ -110,9 +110,22 @@
   .viewbar { display:flex; gap:6px; margin-bottom:12px; }
   .viewbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
   .viewbar button.act { background:rgba(139,92,246,.18); color:var(--accenttx); border-color:rgba(139,92,246,.5); }
-  .sortbar { display:flex; gap:6px; margin-bottom:12px; }
-  .sortbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
-  .sortbar button.act { background:rgba(139,92,246,.18); color:var(--accenttx); border-color:rgba(139,92,246,.5); }
+  .fbar { display:flex; gap:8px; margin-bottom:12px; }
+  .fbar select { flex:1; min-width:0; margin:0; padding:8px 22px 8px 9px; font-size:12.5px; background-position:right 8px center; }
+  .ins { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:14px; }
+  .ins summary { color:var(--muted); cursor:pointer; list-style:none; display:block; font-size:12px; letter-spacing:.2px; }
+  .ins summary::-webkit-details-marker { display:none; }
+  .ins summary::before { content:"▸ "; color:var(--accenttx); }
+  .ins[open] summary::before { content:"▾ "; }
+  .ins-h { font-size:10.5px; color:var(--muted2); text-transform:uppercase; letter-spacing:.7px; margin:10px 0 6px; }
+  .ibar { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  .ibar span { flex:0 0 42px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
+  .ibar-f { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:rgba(139,92,246,.15); color:var(--accenttx); border-radius:6px; padding:2px 8px; font-size:11px; }
+  .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
   .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
   .compact .t2 { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -137,7 +150,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.12</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.13</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -166,6 +179,11 @@ function setListMode(m){ listMode = m; localStorage.setItem("list_mode", m); ren
 const coverPh = (cls) => `<div class="${cls}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`;
 let listSort = localStorage.getItem("list_sort") || "recent";
 function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); renderList(); }
+let fmtFilter = localStorage.getItem("fmt_filter") || "";
+let etatFilter = localStorage.getItem("etat_filter") || "";
+let insOpen = false;
+function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); renderList(); }
+function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); renderList(); }
 let themeMode = localStorage.getItem("theme_mode") || "dark";
 function applyTheme(){
   const light = themeMode === "light" || (themeMode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -184,29 +202,53 @@ function renderList() {
   const main = document.getElementById("main");
   const n = records.length;
   const prevQ = (document.getElementById("q")||{}).value || "";
+  const fmtOpts = [...new Set(records.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  const etatOpts = ["Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].filter(v=>records.some(r=>r.etat===v));
+  const dec = {};
+  records.forEach(r => { const y = parseInt(r.annee); if (y > 0) { const d = Math.floor(y/10)*10; dec[d] = (dec[d]||0)+1; } });
+  const decKeys = Object.keys(dec).sort((a,b)=>a-b);
+  const decMax = decKeys.length ? Math.max(...decKeys.map(k=>dec[k])) : 1;
+  const gen = {};
+  records.forEach(r => String(r.genre||"").split(",").forEach(g => { g = g.trim(); if (g) gen[g] = (gen[g]||0)+1; }));
+  const genKeys = Object.keys(gen).sort((a,b)=>gen[b]-gen[a]||a.localeCompare(b,"fr")).slice(0,10);
+  let insBody = "";
+  if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map(k=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
+  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div><div class="chips">` + genKeys.map(g=>`<span class="chip">${esc(g)} · ${gen[g]}</span>`).join("") + `</div>`;
+  if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
   let h = `<div class="stats">
     <div class="stat"><b>${n}</b><span>Vinyles</span></div>
     <div class="stat"><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b><span>Artistes</span></div>
     <div class="stat"><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
   </div>
+  <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
     <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
     <button class="${listMode==="mosaic"?"act":""}" onclick="setListMode('mosaic')">Mosa\u00efque</button>
   </div>
-  <div class="sortbar">
-    <button class="${listSort==="recent"?"act":""}" onclick="setSort('recent')">Récents</button>
-    <button class="${listSort==="artiste"?"act":""}" onclick="setSort('artiste')">Artiste</button>
-    <button class="${listSort==="annee"?"act":""}" onclick="setSort('annee')">Année</button>
-    <button class="${listSort==="format"?"act":""}" onclick="setSort('format')">Format</button>
+  <div class="fbar">
+    <select onchange="setSort(this.value)" aria-label="Tri">
+      <option value="recent"${listSort==="recent"?" selected":""}>Tri : Récents</option>
+      <option value="artiste"${listSort==="artiste"?" selected":""}>Tri : Artiste</option>
+      <option value="annee"${listSort==="annee"?" selected":""}>Tri : Année</option>
+      <option value="format"${listSort==="format"?" selected":""}>Tri : Format</option>
+    </select>
+    <select onchange="setFmtFilter(this.value)" aria-label="Filtre format">
+      <option value=""${fmtFilter===""?" selected":""}>Format : tous</option>
+      ${fmtOpts.map(f=>`<option value="${esc(f)}"${fmtFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
+    </select>
+    <select onchange="setEtatFilter(this.value)" aria-label="Filtre état">
+      <option value=""${etatFilter===""?" selected":""}>État : tous</option>
+      ${etatOpts.map(f=>`<option value="${esc(f)}"${etatFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
+    </select>
   </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
-  let list = records.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter));
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (listSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun résultat pour cette recherche.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
+  const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun vinyle ne correspond à la recherche ou aux filtres.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   if (!list.length) { main.innerHTML = h + emptyHtml; return; }
   if (listMode === "mosaic") {
     h += `<div class="mosaic">` + list.map(r => {
@@ -702,7 +744,7 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 
 /* ---------- Service worker (PWA) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js?v=1.0.12").then((reg) => {
+  navigator.serviceWorker.register("sw.js?v=1.0.13").then((reg) => {
     reg.update().catch(()=>{});
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
