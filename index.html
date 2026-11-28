@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.29</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.30</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.29";
+const APPV = "1.0.30";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -278,7 +278,7 @@ function renderList() {
     </select>
   </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
-  let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
+  let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
@@ -300,6 +300,7 @@ function renderList() {
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.artiste)}</div>
           <div class="s2">${esc(r.titre)}</div>
+          ${r.prete?`<div class="s2" style="color:var(--def1)">Prêté à ${esc(r.prete)}</div>`:""}
         </div>
       </div>`; }).join("");
   } else if (listMode === "groupe") {
@@ -320,7 +321,7 @@ function renderList() {
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.titre)}</div>
-          <div class="s2">${[r.annee,r.format].filter(Boolean).join(" · ")}</div>
+          <div class="s2">${[r.annee,r.format,r.prete?("Prêté à "+r.prete):""].filter(Boolean).join(" · ")}</div>
         </div>
       </div>`;
         }).join("") + `</div>`;
@@ -335,6 +336,7 @@ function renderList() {
           <div class="s">${r.format?esc(r.format):""}${r.annee?" \u00b7 "+esc(r.annee):""}${r.barcode?" \u00b7 Code: "+esc(r.barcode):""}</div>
           ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
           ${r.defaut?`<span class="tag def">${esc(r.defaut)}</span>`:""}
+          ${r.prete?`<span class="tag def">Prêté à ${esc(r.prete)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
@@ -910,6 +912,7 @@ function openForm(rec = {}) {
       <input id="f_de" value="${esc(r.defaut||"")}" placeholder="Ex. : saut de la piste 3, craquement continu piste 1...">
     </div>
     <label>Genre</label><input id="f_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
+    <label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne (vide si l'album n'est pas prêté)">
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
@@ -993,6 +996,7 @@ function openForm(rec = {}) {
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
       format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
+      prete:document.getElementById("f_pr").value.trim(),
       defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
