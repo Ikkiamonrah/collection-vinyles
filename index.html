@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b0d14" />
+<link rel="manifest" href="manifest.webmanifest" />
 <title>Ma Collection Vinyles</title>
 <style>
   :root {
@@ -17,9 +19,9 @@
                 radial-gradient(900px 500px at -10% 30%, rgba(99,102,241,.12), transparent 55%),
                 #0b0d14; }
   header { position:sticky; top:0; z-index:10; backdrop-filter: blur(14px);
-    background: rgba(11,13,20,.75); padding:14px 16px; display:flex; align-items:center; gap:12px;
+    background: rgba(11,13,20,.75); padding:14px 14px; display:flex; align-items:center; gap:10px;
     border-bottom:1px solid var(--line); }
-  header h1 { font-size:17px; margin:0; font-weight:650; letter-spacing:.3px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:17px; margin:0; font-weight:650; letter-spacing:.3px; display:flex; align-items:center; gap:10px; white-space:nowrap; }
   .vinyl { width:22px; height:22px; border-radius:50%; flex:0 0 auto;
     background: conic-gradient(#1c1f2b 0 25%, #2a2e3f 25% 50%, #1c1f2b 50% 75%, #2a2e3f 75%);
     position:relative; border:1.5px solid #3a3f55; }
@@ -30,6 +32,7 @@
     box-shadow: 0 4px 16px rgba(139,92,246,.25); }
   .btn:active { transform: translateY(1px); }
   .btn.sec { background: rgba(255,255,255,.07); color:#c6cbda; border:1px solid var(--line); box-shadow:none; }
+  .btn.sm { padding:8px 11px; font-size:13px; }
   .btn:disabled { opacity:.5; }
   .wrap { padding:16px; max-width:640px; margin:0 auto; }
   .stats { display:flex; gap:10px; margin-bottom:14px; }
@@ -37,10 +40,12 @@
   .stat b { display:block; font-size:21px; font-weight:700; background:linear-gradient(135deg,#c4b5fd,#a5b4fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .stat span { font-size:11px; color:#8b93a7; text-transform:uppercase; letter-spacing:.6px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px;
-    transition: border-color .2s; }
+    display:flex; gap:12px; transition: border-color .2s; }
   .card:active { border-color: var(--accent); }
+  .card .body { flex:1; min-width:0; }
   .card .t { font-weight:650; font-size:15px; }
   .card .s { color:#8b93a7; font-size:13px; margin-top:3px; line-height:1.5; }
+  .cover { width:56px; height:56px; border-radius:8px; object-fit:cover; border:1px solid var(--line); flex:0 0 auto; background:#141826; }
   .tag { display:inline-block; background:rgba(139,92,246,.15); color:#c4b5fd; border-radius:6px;
     padding:2px 9px; font-size:11.5px; margin:6px 6px 0 0; }
   input, select, textarea { width:100%; background:rgba(255,255,255,.05); border:1px solid var(--line);
@@ -73,15 +78,21 @@
   nav button.act { color:#a78bfa; }
   .empty { text-align:center; color:#7d8499; padding:48px 20px; line-height:1.7; }
   .empty svg { width:54px; height:54px; margin-bottom:12px; opacity:.5; }
-  .del { color:#f87171; background:none; border:none; font-size:13px; cursor:pointer; padding:4px 0; }
+  .del { color:#f87171; background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
+  .mod { color:#a78bfa; background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
   .head-actions { margin-left:auto; display:flex; gap:8px; }
   .head-actions .btn { padding:8px 12px; font-size:13px; }
+  .hint { font-size:12.5px; color:#8b93a7; line-height:1.6; margin:6px 0 14px; }
+  .formcover { width:100%; height:140px; object-fit:contain; border-radius:10px; margin-bottom:10px; display:none; }
 </style>
 </head>
 <body>
 <header>
   <h1><span class="vinyl"></span>Ma Collection</h1>
   <div class="head-actions">
+    <button class="btn sec" id="btnSet" aria-label="Réglages">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34h.09a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55h.09a1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87v.09a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>
+    </button>
     <button class="btn sec" id="btnCsv">CSV</button>
     <button class="btn sec" id="btnXlsx">.xlsx</button>
   </div>
@@ -101,11 +112,11 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const LS = "vinyles_v1";
+const LS = "vinyles_v1", TKEY = "discogs_token";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 const save = () => localStorage.setItem(LS, JSON.stringify(records));
-const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2400); };
+const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
 const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function renderList() {
@@ -118,21 +129,56 @@ function renderList() {
     <div class="stat"><b>${new Set(records.map(r=>r.format).filter(Boolean)).size}</b><span>Formats</span></div>
   </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
-  const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
   h += list.length ? list.map(r => {
     const i = records.indexOf(r);
-    return `<div class="card">
-      <div class="t">${esc(r.artiste)} — ${esc(r.titre)}</div>
-      <div class="s">${r.format?esc(r.format):""}${r.annee?" · "+esc(r.annee):""}${r.barcode?" · Code: "+esc(r.barcode):""}</div>
-      ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
-      ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
-      <div style="margin-top:8px"><button class="del" onclick="delRec(${i})">Supprimer</button></div>
+    return `<div class="card" onclick="openForm({idx:${i}})">
+      ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" onerror="this.remove()">`:""}
+      <div class="body">
+        <div class="t">${esc(r.artiste)} — ${esc(r.titre)}</div>
+        <div class="s">${r.format?esc(r.format):""}${r.annee?" · "+esc(r.annee):""}${r.barcode?" · Code: "+esc(r.barcode):""}</div>
+        ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
+        ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
+        ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+        <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
+        <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
+      </div>
     </div>`; }).join("")
     : `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun résultat pour cette recherche.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   main.innerHTML = h;
 }
 function filterList(v){ renderList(); document.getElementById("q").value = v; }
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
+
+/* ---------- Discogs ---------- */
+async function discogsSearch(params) {
+  const token = localStorage.getItem(TKEY);
+  if (!token) { toast("Configurez votre jeton Discogs dans Réglages"); return null; }
+  const u = new URL("https://api.discogs.com/database/search");
+  u.searchParams.set("token", token);
+  for (const k in params) u.searchParams.set(k, params[k]);
+  const res = await fetch(u, { headers: { "Accept": "application/json" } });
+  if (res.status === 401) { toast("Jeton Discogs invalide ; vérifiez les Réglages"); return null; }
+  if (res.status === 429) { toast("Limite Discogs atteinte ; réessayez dans une minute"); return null; }
+  if (!res.ok) { toast("Erreur Discogs (" + res.status + ")"); return null; }
+  const j = await res.json();
+  const pref = (j.results||[]).filter(r => (r.format||[]).some(f => /Vinyl|LP|EP|"+"/i.test(f)));
+  const r = pref[0] || (j.results||[])[0];
+  return r || null;
+}
+function fromResult(r) {
+  const parts = String(r.title||"").split(/\s[-–]\s/);
+  const fmts = (r.format||[]).join(", ");
+  let format = "";
+  if (/LP/i.test(fmts)) format = "LP 33⅓ tour";
+  else if (/EP/i.test(fmts)) format = "EP";
+  else if (/7"/.test(fmts)) format = "45 tour";
+  else if (/12"/.test(fmts)) format = "Maxi 45 tour";
+  else if (/Vinyl/i.test(fmts)) format = "LP 33⅓ tour";
+  return { artiste: parts[0]||"", titre: parts.slice(1).join(" - ")||"Sans titre",
+    annee: r.year||"", format, genre: (r.genre||[]).slice(0,2).join(", "),
+    cover: r.cover_image || r.thumb || "" };
+}
 
 /* ---------- Scanner ---------- */
 let stream = null, detector = null, scanning = false;
@@ -177,21 +223,31 @@ async function detectLoop() {
   setTimeout(detectLoop, 200);
 }
 function stopScan(){ scanning=false; if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} document.getElementById("modal").classList.remove("open"); }
-function onScan(code) {
+async function onScan(code) {
   stopScan();
   if (records.some(r => r.barcode === code)) { toast("Déjà dans votre collection : " + code); return; }
-  openForm({ barcode: code });
-  toast("Code détecté : " + code);
+  let pre = { barcode: code };
+  if (localStorage.getItem(TKEY)) {
+    toast("Recherche Discogs...");
+    try { const r = await discogsSearch({ barcode: code }); if (r) pre = Object.assign(pre, fromResult(r)); }
+    catch(e) { toast("Recherche Discogs indisponible"); }
+  }
+  openForm(pre);
 }
 
 /* ---------- Formulaire ---------- */
+let formCover = "";
 function openForm(rec = {}) {
   const i = rec.idx !== undefined ? rec.idx : null;
   const r = i !== null ? records[i] : rec;
+  formCover = r.cover || "";
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
-    <label>Code-barres</label><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel">
+    <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
+    <label>Code-barres</label>
+    <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
+    <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="f_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="f_ti" value="${esc(r.titre||"")}">
     <div class="row"><div><label>Année</label><input id="f_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
@@ -201,13 +257,35 @@ function openForm(rec = {}) {
     <label>État</label><select id="f_et">
       ${["","Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].map(f=>`<option ${r.etat===f?"selected":""}>${f}</option>`).join("")}
     </select>
+    <label>Genre</label><input id="f_ge" value="${esc(r.genre||"")}" placeholder="Rock, Jazz, Électro...">
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
+  document.getElementById("f_dg").onclick = async () => {
+    const bc = document.getElementById("f_bc").value.trim();
+    const ar = document.getElementById("f_ar").value.trim();
+    const ti = document.getElementById("f_ti").value.trim();
+    if (!bc && !ar && !ti) { toast("Renseignez le code-barres ou l'artiste et le titre"); return; }
+    const btn = document.getElementById("f_dg"); btn.disabled = true; btn.textContent = "...";
+    try {
+      const r2 = bc ? await discogsSearch({ barcode: bc }) : await discogsSearch({ q: ar + " " + ti, type: "release" });
+      btn.disabled = false; btn.textContent = "Discogs";
+      if (!r2) { toast("Aucun résultat Discogs"); return; }
+      const d = fromResult(r2);
+      document.getElementById("f_ar").value = d.artiste;
+      document.getElementById("f_ti").value = d.titre;
+      if (d.annee) document.getElementById("f_an").value = d.annee;
+      if (d.format) document.getElementById("f_fo").value = d.format;
+      if (d.genre) document.getElementById("f_ge").value = d.genre;
+      if (d.cover) { formCover = d.cover; const img = document.getElementById("f_img"); img.src = d.cover; img.style.display = "block"; }
+      toast("Fiche complétée depuis Discogs");
+    } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
+  };
   document.getElementById("f_save").onclick = () => {
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
-      format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value, notes:document.getElementById("f_no").value.trim(),
-      ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
+      format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
+      genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
+      cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
     if (i !== null) records[i] = rec2; else records.push(rec2);
     save(); closeModal(); setView("liste"); toast("Vinyle enregistré");
@@ -215,9 +293,54 @@ function openForm(rec = {}) {
 }
 function closeModal(){ document.getElementById("modal").classList.remove("open"); }
 
+/* ---------- Réglages ---------- */
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); deferredPrompt = e;
+  const b = document.getElementById("btnInstall"); if (b) b.style.display = "block";
+});
+document.getElementById("btnSet").onclick = () => {
+  document.getElementById("modal").classList.add("open");
+  document.getElementById("sheet").innerHTML = `<h3>Réglages</h3>
+    <label>Jetons d'accès</label>
+    <label style="margin-top:0">Jeton Discogs (personnel)</label>
+    <input id="s_tok" value="${esc(localStorage.getItem(TKEY)||"")}" placeholder="Collez votre jeton Discogs ici">
+    <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
+    <button class="btn sec sm" id="s_test">Tester</button></div>
+    <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
+    <label>Application</label>
+    <button class="btn" id="btnInstall" style="display:none; width:100%">Installer l'application sur l'écran d'accueil</button>
+    <p class="hint">Si le bouton n'apparaît pas, utilisez le menu Chrome : Ajouter à l'écran d'accueil.</p>
+    <button class="btn sec" style="width:100%" onclick="closeModal()">Fermer</button>`;
+  document.getElementById("s_save").onclick = () => {
+    const v = document.getElementById("s_tok").value.trim();
+    if (v) localStorage.setItem(TKEY, v); else localStorage.removeItem(TKEY);
+    toast(v ? "Jeton Discogs enregistré" : "Jeton supprimé");
+  };
+  document.getElementById("s_test").onclick = async () => {
+    const v = document.getElementById("s_tok").value.trim();
+    if (!v) { toast("Renseignez d'abord le jeton"); return; }
+    localStorage.setItem(TKEY, v);
+    try {
+      const res = await fetch("https://api.discogs.com/database/search?token=" + encodeURIComponent(v) + "&q=thriller&type=release", { headers:{ "Accept":"application/json" } });
+      if (res.ok) toast("Jeton valide, Discogs opérationnel");
+      else if (res.status === 401) toast("Jeton invalide");
+      else if (res.status === 429) toast("Limite atteinte, jeton probablement valide");
+      else toast("Réponse Discogs : " + res.status);
+    } catch(e) { toast("Connexion à Discogs impossible"); }
+  };
+  document.getElementById("btnInstall").onclick = async () => {
+    if (!deferredPrompt) { toast("Utilisez le menu Chrome : Ajouter à l'écran d'accueil"); return; }
+    deferredPrompt.prompt();
+    const c = await deferredPrompt.userChoice;
+    if (c.outcome === "accepted") { toast("Application installée"); document.getElementById("btnInstall").style.display = "none"; }
+    deferredPrompt = null;
+  };
+};
+
 /* ---------- Exports ---------- */
-const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Notes","Ajouté le"];
-const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.notes,r.ajoute];
+const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Genre","Notes","Pochette","Ajouté le"];
+const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.genre,r.notes,r.cover,r.ajoute];
 
 document.getElementById("btnCsv").onclick = () => {
   const rows = records.map(r => rowOf(r).map(v=>'"'+String(v||"").replace(/"/g,'""')+'"').join(";"));
@@ -225,10 +348,10 @@ document.getElementById("btnCsv").onclick = () => {
   dl(blob, "collection_vinyles.csv"); toast("Export CSV téléchargé");
 };
 
-/* --- Export .xlsx : génération d'un fichier Excel valide (ZIP minimal, sans compression) --- */
+/* --- Export .xlsx --- */
 const CRC = (()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
 const crc32 = (u8) => { let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC[(c^u8[i])&0xFF] ^ (c>>>8); return (c^0xFFFFFFFF)>>>0; };
-function zipFiles(files){ // files: [{name, data(Uint8Array)}] -> Blob (stored, no compression)
+function zipFiles(files){
   const enc = new TextEncoder(); const chunks=[]; const central=[]; let offset=0;
   for (const f of files) {
     const name = enc.encode(f.name), data = f.data, crc = crc32(data);
@@ -263,7 +386,7 @@ document.getElementById("btnXlsx").onclick = () => {
     }).join("")+"</row>").join("");
   const sheet1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rowsXml+'</sheetData>'+
-    '<cols><col min="1" max="8" width="18" customWidth="1"/></cols></worksheet>';
+    '<cols><col min="1" max="10" width="16" customWidth="1"/></cols></worksheet>';
   const enc = new TextEncoder();
   const blob = zipFiles([
     {name:"[Content_Types].xml", data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')},
@@ -286,6 +409,11 @@ function setView(v) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => setView(b.dataset.v));
 document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+/* ---------- Service worker (PWA) ---------- */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
 renderList();
 </script>
 </body>
