@@ -143,6 +143,8 @@
   .trk { font-size:12.5px; color:var(--fg); padding:5px 0; border-bottom:1px solid var(--line); }
   .trk:last-child { border-bottom:none; }
   .trk-p { display:inline-block; min-width:34px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .chk { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--fg); margin-bottom:10px; }
+  .chk input[type=checkbox] { width:18px; height:18px; margin:0; padding:0; accent-color:var(--accent); }
   .ins-note { font-size:12px; color:var(--muted2); margin-top:8px; line-height:1.5; }
   .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
   .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
@@ -168,7 +170,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.30</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.31</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +188,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.30";
+const APPV = "1.0.31";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -360,7 +362,7 @@ function renderWish() {
   const main = document.getElementById("main");
   const prevQ = (document.getElementById("wq")||{}).value || "";
   const wfmtOpts = [...new Set(wishes.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
-  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
   list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
   if (wishSort === "recent") list = list.slice().reverse();
   else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
@@ -408,6 +410,7 @@ function renderWish() {
           ${sub?`<div class="s">${esc(sub)}</div>`:""}
           ${r.format?`<span class="tag">${esc(r.format)}</span>`:""}
           ${r.annee?`<span class="tag">${esc(r.annee)}</span>`:""}
+          ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openWishForm(${i})">Modifier</button>
           <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
@@ -456,7 +459,7 @@ function delWish(i){ if(confirm("Supprimer ce souhait ?")){ wishes.splice(i,1); 
 function wishToCollection(i){
   if(!confirm("Déplacer ce vinyle dans votre collection ?")) return;
   const w = wishes[i];
-  records.push({ barcode:w.barcode||"", artiste:w.artiste||"", titre:w.titre||"", annee:w.annee||"", format:w.format||"", etat:"", genre:"", notes:w.notes||"", defaut:"", cover:w.cover||"", ajoute:new Date().toISOString().slice(0,10) });
+  records.push({ barcode:w.barcode||"", artiste:w.artiste||"", titre:w.titre||"", annee:w.annee||"", format:w.format||"", etat:"", genre:w.genre||"", notes:w.notes||"", defaut:"", titres:(w.titres||[]).slice(), cover:w.cover||"", ajoute:new Date().toISOString().slice(0,10) });
   wishes.splice(i,1); saveWl(); save();
   toast("Vinyle ajouté à la collection");
   setView("liste");
@@ -465,22 +468,32 @@ function openWishForm(i, pre) {
   const isEdit = i !== undefined && i !== null;
   const r = isEdit ? wishes[i] : (pre || {});
   let wCover = r.cover || "";
+  let wTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${isEdit?"Modifier le souhait":"Nouveau souhait"}</h3>
     <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
     <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
-    <input type="file" id="w_photo" accept="image/*" style="display:none">
-    <button class="btn sec sm" id="w_pc" style="width:100%;margin-bottom:10px">Rechercher la pochette automatiquement</button>
+    <input type="file" id="w_photo" accept="image/*" style="display:none;margin-bottom:10px">
     <label>Code-barres</label>
-    <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px"><button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button></div>
+    <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
+    <button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button>
+    <button class="btn sec sm" id="w_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="w_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="w_ti" value="${esc(r.titre||"")}">
+    <button class="btn sec sm" id="w_pc" style="width:100%">Rechercher la pochette automatiquement</button>
     <div class="row"><div><label>Année</label><input id="w_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="w_fo">
       ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
+    <label>Genre</label><input id="w_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
+    <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
+    <details class="ins" id="w_titres_box"${wTitres.length?" open":""}>
+      <summary>Titres de l'album</summary>
+      <div id="w_titres"></div>
+      <button class="btn sec sm" id="w_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
+    </details>
     <div class="row"><button class="btn" id="w_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
   document.getElementById("w_photo").onchange = (e) => {
     const f = e.target.files && e.target.files[0];
@@ -509,10 +522,52 @@ function openWishForm(i, pre) {
     if (!document.getElementById("w_fo").value && d.format) document.getElementById("w_fo").value = d.format;
     toast("Pochette trouvée");
   };
+  document.getElementById("w_dg").onclick = async () => {
+    const bc = document.getElementById("w_bc").value.trim();
+    const ar = document.getElementById("w_ar").value.trim();
+    const ti = document.getElementById("w_ti").value.trim();
+    if (!bc && !ar && !ti) { toast("Renseignez le code-barres ou l'artiste et le titre"); return; }
+    const btn = document.getElementById("w_dg"); btn.disabled = true; btn.textContent = "...";
+    try {
+      let r2 = bc ? await discogsSearch({ barcode: bc }) : await discogsSearch({ q: ar + " " + ti, type: "release" });
+      if (!r2 && bc) { const mb = await barcodePrefill(bc); if (mb) r2 = mb; }
+      btn.disabled = false; btn.textContent = "Discogs";
+      if (!r2) { toast("Aucun résultat Discogs"); return; }
+      const d = r2.genre !== undefined && r2.format !== undefined && !r2.id ? r2 : fromResult(r2);
+      document.getElementById("w_ar").value = d.artiste;
+      document.getElementById("w_ti").value = d.titre;
+      if (d.annee) document.getElementById("w_an").value = d.annee;
+      if (d.format) document.getElementById("w_fo").value = d.format;
+      if (d.genre) document.getElementById("w_ge").value = d.genre;
+      if (d.cover) { wCover = d.cover; const im = document.getElementById("w_img"); im.src = d.cover; im.style.display = "block"; }
+      toast("Souhait complété depuis Discogs");
+    } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
+  };
+  const renderWTitres = () => {
+    document.getElementById("w_titres").innerHTML = wTitres.length
+      ? wTitres.map(t=>`<div class="trk"><span class="trk-p">${esc(t.p||"")}</span>${esc(t.t||"")}${t.d?` <span style="color:var(--muted)">· ${esc(t.d)}</span>`:""}</div>`).join("")
+      : `<div class="ins-note">Aucun titre enregistré pour cet album. Utilisez la recherche ci-dessous pour compléter la fiche.</div>`;
+  };
+  renderWTitres();
+  document.getElementById("w_titres_btn").onclick = async () => {
+    const ar = document.getElementById("w_ar").value.trim();
+    const ti = document.getElementById("w_ti").value.trim();
+    const bc = document.getElementById("w_bc").value.trim();
+    if (!bc && (!ar || !ti)) { toast("Renseignez le code-barres ou l'artiste et le titre"); return; }
+    const btn = document.getElementById("w_titres_btn");
+    btn.disabled = true; btn.textContent = "Recherche...";
+    const list = await fetchTitres(ar, ti, bc);
+    btn.disabled = false; btn.textContent = "Rechercher la liste des titres";
+    if (!list.length) { toast("Liste des titres introuvable, vérifiez l'artiste et le titre"); return; }
+    wTitres = list; renderWTitres();
+    document.getElementById("w_titres_box").open = true;
+    toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec le souhait");
+  };
   document.getElementById("w_save").onclick = () => {
     const rec = { barcode:document.getElementById("w_bc").value.trim(), artiste:document.getElementById("w_ar").value.trim(), titre:document.getElementById("w_ti").value.trim(),
       annee:document.getElementById("w_an").value.trim(), format:document.getElementById("w_fo").value,
-      notes:document.getElementById("w_no").value.trim(), cover:wCover, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
+      genre:document.getElementById("w_ge").value.trim(),
+      notes:document.getElementById("w_no").value.trim(), cover:wCover, titres:wTitres, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
     if (!rec.artiste && !rec.titre) { toast("Renseignez au moins l'artiste ou le titre"); return; }
     if (isEdit) wishes[i] = rec; else wishes.push(rec);
     saveWl(); closeModal(); setView("wish"); toast("Souhait enregistré");
@@ -882,6 +937,11 @@ function cropImage(src, cb) {
 /* ---------- Formulaire ---------- */
 let formCover = "";
 let formTitres = [];
+function togglePrete() {
+  const on = document.getElementById("f_pr_on").checked;
+  document.getElementById("f_pr_wrap").style.display = on ? "block" : "none";
+  if (!on) document.getElementById("f_pr").value = "";
+}
 function openForm(rec = {}) {
   const i = rec.idx !== undefined ? rec.idx : null;
   const r = i !== null ? records[i] : rec;
@@ -912,7 +972,8 @@ function openForm(rec = {}) {
       <input id="f_de" value="${esc(r.defaut||"")}" placeholder="Ex. : saut de la piste 3, craquement continu piste 1...">
     </div>
     <label>Genre</label><input id="f_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
-    <label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne (vide si l'album n'est pas prêté)">
+    <label class="chk"><input type="checkbox" id="f_pr_on" onchange="togglePrete()"${r.prete?" checked":""}> Album prêté</label>
+    <div id="f_pr_wrap" style="display:${r.prete?"block":"none"}"><label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne"></div>
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
@@ -996,7 +1057,7 @@ function openForm(rec = {}) {
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
       format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
-      prete:document.getElementById("f_pr").value.trim(),
+      prete:document.getElementById("f_pr_on").checked ? document.getElementById("f_pr").value.trim() : "",
       defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
