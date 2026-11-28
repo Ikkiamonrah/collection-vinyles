@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.32</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.33</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.32";
+const APPV = "1.0.33";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -499,7 +499,7 @@ function openWishForm(i, pre) {
     <button class="btn sec sm" id="w_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="w_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="w_ti" value="${esc(r.titre||"")}">
-    <button class="btn sec sm" id="w_pc" style="width:100%">Rechercher la pochette automatiquement</button>
+    <button class="btn sec sm" id="w_pc" style="width:100%">Rechercher la pochette et informations automatiquement</button>
     <div class="row"><div><label>Année</label><input id="w_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="w_fo">
       ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
@@ -532,7 +532,7 @@ function openWishForm(i, pre) {
     if (!ar || !ti) { toast("Renseignez d'abord l'artiste et le titre"); return; }
     const btn = document.getElementById("w_pc"); btn.disabled = true; btn.textContent = "Recherche de la pochette...";
     const d = await coverFallback(ar, ti);
-    btn.disabled = false; btn.textContent = "Rechercher la pochette automatiquement";
+    btn.disabled = false; btn.textContent = "Rechercher la pochette et informations automatiquement";
     if (!d.cover) { toast("Pochette introuvable sur les bases publiques"); return; }
     wCover = d.cover;
     const img = document.getElementById("w_img"); img.src = d.cover; img.style.display = "block";
@@ -977,7 +977,7 @@ function openForm(rec = {}) {
     <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
     <label>Artiste</label><input id="f_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="f_ti" value="${esc(r.titre||"")}">
-    <button class="btn sec sm" id="f_pc" style="width:100%">Rechercher la pochette automatiquement</button>
+    <button class="btn sec sm" id="f_pc" style="width:100%">Rechercher la pochette et informations automatiquement</button>
     <div class="row"><div><label>Année</label><input id="f_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="f_fo">
       ${(r.format && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
@@ -1040,7 +1040,7 @@ function openForm(rec = {}) {
     if (!ar || !ti) { toast("Renseignez d'abord l'artiste et le titre"); return; }
     const btn = document.getElementById("f_pc"); btn.disabled = true; btn.textContent = "Recherche de la pochette...";
     const d = await coverFallback(ar, ti);
-    btn.disabled = false; btn.textContent = "Rechercher la pochette automatiquement";
+    btn.disabled = false; btn.textContent = "Rechercher la pochette et informations automatiquement";
     if (!d.cover) { toast("Pochette introuvable sur les bases publiques"); return; }
     formCover = d.cover;
     const img = document.getElementById("f_img"); img.src = d.cover; img.style.display = "block";
