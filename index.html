@@ -114,10 +114,12 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const LS = "vinyles_v1", TKEY = "discogs_token";
+const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
+let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
 const save = () => localStorage.setItem(LS, JSON.stringify(records));
+const saveCache = () => localStorage.setItem(BCKEY, JSON.stringify(bcCache));
 const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
 const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -331,16 +333,22 @@ async function onScan(code) {
   stopScan();
   if (records.some(r => r.barcode === code)) { toast("Déjà dans votre collection : " + code); return; }
   let pre = { barcode: code };
-  toast("Recherche des informations du vinyle...");
-  if (localStorage.getItem(TKEY)) {
-    try { const r = await discogsSearch({ barcode: code }); if (r) pre = Object.assign(pre, fromResult(r)); }
-    catch(e) {}
+  const cached = bcCache[code];
+  if (cached && cached.cover) {
+    pre = Object.assign(pre, cached);
+    toast("Fiche pré-remplie depuis la pochette mémorisée pour ce code-barres");
+  } else {
+    toast("Recherche des informations du vinyle...");
+    if (localStorage.getItem(TKEY)) {
+      try { const r = await discogsSearch({ barcode: code }); if (r) pre = Object.assign(pre, fromResult(r)); }
+      catch(e) {}
+    }
+    if (!pre.artiste && !pre.titre) {
+      try { const d = await barcodePrefill(code); if (d) pre = Object.assign(pre, d); }
+      catch(e) {}
+    }
+    toast(pre.artiste || pre.titre ? "Fiche pré-remplie, vérifiez puis enregistrez" : "Aucune information trouvée, saisie manuelle");
   }
-  if (!pre.artiste && !pre.titre) {
-    try { const d = await barcodePrefill(code); if (d) pre = Object.assign(pre, d); }
-    catch(e) {}
-  }
-  toast(pre.artiste || pre.titre ? "Fiche pré-remplie, vérifiez puis enregistrez" : "Aucune information trouvée, saisie manuelle");
   openForm(pre);
 }
 
@@ -354,6 +362,8 @@ function openForm(rec = {}) {
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
     <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
+    <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
+    <input type="file" id="f_photo" accept="image/*" style="display:none;margin-bottom:10px">
     <label>Code-barres</label>
     <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
     <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
@@ -396,6 +406,27 @@ function openForm(rec = {}) {
       toast("Fiche complétée depuis Discogs");
     } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
   };
+  document.getElementById("f_photo").onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 500;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) { const k = MAX / Math.max(w, h); w = Math.round(w*k); h = Math.round(h*k); }
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        formCover = cv.toDataURL("image/jpeg", .72);
+        const im = document.getElementById("f_img"); im.src = formCover; im.style.display = "block";
+        toast("Pochette intégrée à la fiche");
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    e.target.value = "";
+  };
   document.getElementById("f_pc").onclick = async () => {
     const ar = document.getElementById("f_ar").value.trim();
     const ti = document.getElementById("f_ti").value.trim();
@@ -420,6 +451,11 @@ function openForm(rec = {}) {
       defaut:document.getElementById("f_de").value.trim(),
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
+    if (rec2.barcode && rec2.cover) {
+      bcCache[rec2.barcode] = { artiste: rec2.artiste, titre: rec2.titre, annee: rec2.annee,
+        format: rec2.format, genre: rec2.genre, cover: rec2.cover };
+      saveCache();
+    }
     if (i !== null) records[i] = rec2; else records.push(rec2);
     save(); closeModal(); setView("liste"); toast("Vinyle enregistré");
     if (!rec2.cover && rec2.artiste && rec2.titre) {

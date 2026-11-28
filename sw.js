@@ -1,5 +1,5 @@
-/* Service worker — Ma Collection Vinyles */
-const CACHE = "vinyles-v8";
+/* Service worker — Vinyle Collection */
+const CACHE = "vinyles-v9";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
@@ -17,8 +17,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  /* Ne jamais mettre en cache l'API Discogs */
-  if (url.hostname === "api.discogs.com") return;
+  if (url.hostname === "api.discogs.com" || url.hostname === "musicbrainz.org" || url.hostname === "coverartarchive.org") return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
@@ -32,4 +31,3 @@ self.addEventListener("fetch", (e) => {
     })
   );
 });
-
