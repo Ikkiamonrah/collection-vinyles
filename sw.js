@@ -1,4 +1,4 @@
-const CACHE = "vinyles-v24";
+const CACHE = "vinyles-v25";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(a => c.put(new Request(a, {cache:"reload"}))))).then(() => self.skipWaiting()));

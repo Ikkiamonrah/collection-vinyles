@@ -80,6 +80,10 @@
   .modal.open { display:flex; }
   .sheet { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; width:100%; max-width:520px; margin-top:24px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
   .sheet h3 { margin:0 0 14px; font-size:16px; }
+  #cropBox { position:relative; width:min(76vw,300px); aspect-ratio:1/1; margin:0 auto 14px; overflow:hidden; background:var(--phbg); border-radius:12px; touch-action:none; }
+  #cropBox img { position:absolute; top:0; left:0; transform-origin:0 0; pointer-events:none; -webkit-user-drag:none; user-select:none; max-width:none; }
+  #cropBox::after { content:""; position:absolute; inset:0; border:1px solid rgba(255,255,255,.4); border-radius:12px; pointer-events:none; }
+  input[type=range] { padding:0; border:none; background:none; height:30px; }
   video { width:100%; border-radius:14px; background:#000; display:block; }
   #scanZone { position:relative; overflow:hidden; border-radius:14px; }
   #scanFrame { position:absolute; inset:14% 10%; border:2px solid rgba(139,92,246,.9); border-radius:12px;
@@ -154,7 +158,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.23</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.24</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -166,12 +170,13 @@
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="modal" id="cropModal"><div class="sheet" id="cropSheet"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.23";
+const APPV = "1.0.24";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -456,6 +461,8 @@ function openWishForm(i, pre) {
   document.getElementById("sheet").innerHTML = `
     <h3>${isEdit?"Modifier le souhait":"Nouveau souhait"}</h3>
     <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
+    <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
+    <input type="file" id="w_photo" accept="image/*" style="display:none">
     <button class="btn sec sm" id="w_pc" style="width:100%;margin-bottom:10px">Rechercher la pochette automatiquement</button>
     <label>Code-barres</label><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel">
     <label>Artiste</label><input id="w_ar" value="${esc(r.artiste||"")}">
@@ -466,6 +473,18 @@ function openWishForm(i, pre) {
     </select></div></div>
     <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
     <div class="row"><button class="btn" id="w_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
+  document.getElementById("w_photo").onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => cropImage(rd.result, (d) => {
+      wCover = d;
+      const img = document.getElementById("w_img"); img.src = d; img.style.display = "block";
+      toast("Pochette recadrée et intégrée");
+    });
+    rd.readAsDataURL(f);
+    e.target.value = "";
+  };
   document.getElementById("w_pc").onclick = async () => {
     const ar = document.getElementById("w_ar").value.trim();
     const ti = document.getElementById("w_ti").value.trim();
@@ -698,6 +717,118 @@ async function onScanWish(code) {
   openWishForm(null, pre);
 }
 
+/* ---------- Recadrage pochette ---------- */
+let cropPtrs = new Map(), cropLastDist = 0, cropLastMid = null, cropData = null;
+function closeCrop() {
+  document.getElementById("cropModal").classList.remove("open");
+  document.getElementById("cropSheet").innerHTML = "";
+  cropData = null; cropPtrs = new Map(); cropLastDist = 0; cropLastMid = null;
+}
+function cropApply() {
+  const d = cropData; if (!d) return;
+  d.zoom = Math.min(4, Math.max(1, d.zoom));
+  const total = d.base * d.zoom, iw = d.src.width * total, ih = d.src.height * total;
+  d.tx = iw <= d.vw ? (d.vw - iw) / 2 : Math.min(0, Math.max(d.vw - iw, d.tx));
+  d.ty = ih <= d.vw ? (d.vw - ih) / 2 : Math.min(0, Math.max(d.vw - ih, d.ty));
+  const im = document.getElementById("cropImg");
+  if (im) im.style.transform = `translate(${d.tx}px,${d.ty}px) scale(${total})`;
+  const z = document.getElementById("cropZoom");
+  if (z) z.value = d.zoom;
+}
+function cropZoomAt(px, py, k, dx, dy) {
+  const d = cropData; if (!d) return;
+  const nz = Math.min(4, Math.max(1, d.zoom * k)), ak = nz / d.zoom;
+  d.tx = px - (px - d.tx) * ak + dx;
+  d.ty = py - (py - d.ty) * ak + dy;
+  d.zoom = nz;
+  cropApply();
+}
+function cropRotate() {
+  const d = cropData; if (!d) return;
+  const c = document.createElement("canvas");
+  c.width = d.src.height; c.height = d.src.width;
+  const g = c.getContext("2d");
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate(Math.PI / 2);
+  g.drawImage(d.src, -d.src.width / 2, -d.src.height / 2);
+  d.src = c; d.zoom = 1; d.tx = 0; d.ty = 0;
+  d.base = Math.max(d.vw / c.width, d.vw / c.height);
+  const im = document.getElementById("cropImg");
+  im.src = c.toDataURL("image/jpeg", .9);
+  im.style.width = c.width + "px"; im.style.height = c.height + "px";
+  cropApply();
+}
+function cropImage(src, cb) {
+  const img = new Image();
+  img.onload = () => {
+    document.getElementById("cropSheet").innerHTML = `
+      <h3>Recadrer la pochette</h3>
+      <div id="cropBox"><img id="cropImg" draggable="false" alt=""></div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn sec sm" id="cropRot" style="flex:1">Pivoter</button>
+        <button class="btn sec sm" id="cropZo" style="flex:0 0 auto">−</button>
+        <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" style="flex:1.5">
+        <button class="btn sec sm" id="cropZi" style="flex:0 0 auto">+</button>
+      </div>
+      <div class="row"><button class="btn" id="cropOk">Valider</button><button class="btn sec" onclick="closeCrop()">Annuler</button></div>`;
+    document.getElementById("cropModal").classList.add("open");
+    const box = document.getElementById("cropBox");
+    const im = document.getElementById("cropImg");
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const vw = box.clientWidth || 280;
+    cropData = { src: cv, vw, base: Math.max(vw / cv.width, vw / cv.height), zoom: 1, tx: 0, ty: 0, cb };
+    im.src = cv.toDataURL("image/jpeg", .9);
+    im.style.width = cv.width + "px"; im.style.height = cv.height + "px";
+    requestAnimationFrame(cropApply);
+    document.getElementById("cropRot").onclick = cropRotate;
+    document.getElementById("cropZoom").oninput = (e) => cropZoomAt(cropData.vw / 2, cropData.vw / 2, e.target.value / cropData.zoom, 0, 0);
+    document.getElementById("cropZi").onclick = () => cropZoomAt(cropData.vw / 2, cropData.vw / 2, 1.3, 0, 0);
+    document.getElementById("cropZo").onclick = () => cropZoomAt(cropData.vw / 2, cropData.vw / 2, .77, 0, 0);
+    document.getElementById("cropOk").onclick = () => {
+      const d = cropData;
+      const total = d.base * d.zoom, s = d.vw / total;
+      const out = document.createElement("canvas"); out.width = 500; out.height = 500;
+      out.getContext("2d").drawImage(d.src, -d.tx / total, -d.ty / total, s, s, 0, 0, 500, 500);
+      const done = d.cb, data = out.toDataURL("image/jpeg", .8);
+      closeCrop();
+      done(data);
+    };
+    box.addEventListener("pointerdown", (e) => {
+      box.setPointerCapture(e.pointerId);
+      cropPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (cropPtrs.size === 2) {
+        const [a, b] = [...cropPtrs.values()];
+        cropLastDist = Math.hypot(a.x - b.x, a.y - b.y);
+        cropLastMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      }
+      e.preventDefault();
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!cropPtrs.has(e.pointerId) || !cropData) return;
+      const prev = cropPtrs.get(e.pointerId);
+      cropPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const r = box.getBoundingClientRect();
+      if (cropPtrs.size === 1) {
+        cropData.tx += e.clientX - prev.x; cropData.ty += e.clientY - prev.y;
+        cropApply();
+      } else if (cropPtrs.size === 2) {
+        const [a, b] = [...cropPtrs.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (cropLastDist) cropZoomAt(mid.x - r.left, mid.y - r.top, dist / cropLastDist, mid.x - cropLastMid.x, mid.y - cropLastMid.y);
+        cropLastDist = dist; cropLastMid = mid;
+      }
+    });
+    const end = (e) => { cropPtrs.delete(e.pointerId); if (cropPtrs.size < 2) cropLastDist = 0; };
+    box.addEventListener("pointerup", end);
+    box.addEventListener("pointercancel", end);
+  };
+  img.src = src;
+}
+
 /* ---------- Formulaire ---------- */
 let formCover = "";
 function openForm(rec = {}) {
@@ -758,20 +889,11 @@ function openForm(rec = {}) {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const MAX = 500;
-        let w = img.width, h = img.height;
-        if (w > MAX || h > MAX) { const k = MAX / Math.max(w, h); w = Math.round(w*k); h = Math.round(h*k); }
-        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-        cv.getContext("2d").drawImage(img, 0, 0, w, h);
-        formCover = cv.toDataURL("image/jpeg", .72);
-        const im = document.getElementById("f_img"); im.src = formCover; im.style.display = "block";
-        toast("Pochette intégrée à la fiche");
-      };
-      img.src = rd.result;
-    };
+    rd.onload = () => cropImage(rd.result, (d) => {
+      formCover = d;
+      const im = document.getElementById("f_img"); im.src = d; im.style.display = "block";
+      toast("Pochette recadrée et intégrée à la fiche");
+    });
     rd.readAsDataURL(f);
     e.target.value = "";
   };
@@ -988,6 +1110,7 @@ function setView(v) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => setView(b.dataset.v));
 document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.getElementById("cropModal").addEventListener("click", e => { if (e.target.id === "cropModal") closeCrop(); });
 
 /* ---------- Service worker (PWA) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
