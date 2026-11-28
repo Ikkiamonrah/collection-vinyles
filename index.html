@@ -11,17 +11,37 @@
 <style>
   :root {
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: #0b0d14; color: #eceef4;
+    background: var(--bg); color: var(--fg);
     --accent: #8b5cf6; --accent2: #6366f1;
     --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.09);
+    --bg: #0b0d14; --fg: #eceef4; color-scheme: dark;
+    --muted: #8b93a7; --muted2: #7d8499; --accenttx: #c4b5fd;
+    --btnsec: rgba(255,255,255,.07); --btnsectx: #c6cbda;
+    --panel: #141826; --toast: #1d2232; --input: rgba(255,255,255,.05);
+    --phbg: #141826; --phic: #3a3f55;
+    --headbg: rgba(11,13,20,.75); --navbg: rgba(11,13,20,.9);
+    --overlay: rgba(5,6,10,.7); --glow1: rgba(139,92,246,.18); --glow2: rgba(99,102,241,.12);
+    --grad1: #c4b5fd; --grad2: #a5b4fc; --mod: #a78bfa; --del: #f87171; --def1: #fdba74;
+  }
+  html[data-theme="light"] {
+    background: #f2f3f8; color: #1b1e27; color-scheme: light;
+    --card: rgba(20,24,38,.045); --line: rgba(20,24,38,.14);
+    --bg: #f2f3f8; --fg: #1b1e27;
+    --muted: #5b6373; --muted2: #6a7183; --accenttx: #6d28d9;
+    --btnsec: rgba(20,24,38,.06); --btnsectx: #3b4152;
+    --panel: #ffffff; --toast: #ffffff; --input: rgba(20,24,38,.05);
+    --phbg: #e4e6ee; --phic: #aab1c2;
+    --headbg: rgba(242,243,248,.8); --navbg: rgba(242,243,248,.92);
+    --overlay: rgba(28,30,40,.35); --glow1: rgba(139,92,246,.10); --glow2: rgba(99,102,241,.07);
+    --grad1: #7c3aed; --grad2: #4f46e5; --mod: #7c3aed; --del: #dc2626; --def1: #c2410c;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; padding:0 0 84px 0; min-height:100vh;
-    background: radial-gradient(1200px 600px at 80% -10%, rgba(139,92,246,.18), transparent 60%),
-                radial-gradient(900px 500px at -10% 30%, rgba(99,102,241,.12), transparent 55%),
-                #0b0d14; }
+    background: radial-gradient(1200px 600px at 80% -10%, var(--glow1), transparent 60%),
+                radial-gradient(900px 500px at -10% 30%, var(--glow2), transparent 55%),
+                var(--bg); }
   header { position:sticky; top:0; z-index:10; backdrop-filter: blur(14px);
-    background: rgba(11,13,20,.75); padding:14px 14px; display:flex; align-items:center; gap:10px;
+    background: var(--headbg); padding:14px 14px; display:flex; align-items:center; gap:10px;
     border-bottom:1px solid var(--line); }
   header h1 { font-size:17px; margin:0; font-weight:650; letter-spacing:.3px; display:flex; align-items:center; gap:10px; white-space:nowrap; }
   .vinyl { width:22px; height:22px; border-radius:50%; flex:0 0 auto;
@@ -33,32 +53,33 @@
     border-radius:12px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer;
     box-shadow: 0 4px 16px rgba(139,92,246,.25); }
   .btn:active { transform: translateY(1px); }
-  .btn.sec { background: rgba(255,255,255,.07); color:#c6cbda; border:1px solid var(--line); box-shadow:none; }
+  .btn.sec { background: var(--btnsec); color:var(--btnsectx); border:1px solid var(--line); box-shadow:none; }
   .btn.sm { padding:8px 11px; font-size:13px; }
   .btn:disabled { opacity:.5; }
   .wrap { padding:16px; max-width:640px; margin:0 auto; }
   .stats { display:flex; gap:10px; margin-bottom:14px; }
   .stat { flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 6px; text-align:center; }
-  .stat b { display:block; font-size:21px; font-weight:700; background:linear-gradient(135deg,#c4b5fd,#a5b4fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .stat span { font-size:11px; color:#8b93a7; text-transform:uppercase; letter-spacing:.6px; }
+  .stat b { display:block; font-size:21px; font-weight:700; background:linear-gradient(135deg,var(--grad1),var(--grad2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .stat span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px;
     display:flex; gap:12px; transition: border-color .2s; }
   .card:active { border-color: var(--accent); }
   .card .body { flex:1; min-width:0; }
   .card .t { font-weight:650; font-size:15px; }
-  .card .s { color:#8b93a7; font-size:13px; margin-top:3px; line-height:1.5; }
-  .cover { width:56px; height:56px; border-radius:8px; object-fit:cover; border:1px solid var(--line); flex:0 0 auto; background:#141826; }
-  .tag { display:inline-block; background:rgba(139,92,246,.15); color:#c4b5fd; border-radius:6px;
+  .card .s { color:var(--muted); font-size:13px; margin-top:3px; line-height:1.5; }
+  .cover { width:56px; height:56px; border-radius:8px; object-fit:cover; border:1px solid var(--line); flex:0 0 auto; background:var(--phbg); }
+  .tag { display:inline-block; background:rgba(139,92,246,.15); color:var(--accenttx); border-radius:6px;
     padding:2px 9px; font-size:11.5px; margin:6px 6px 0 0; }
-  input, select, textarea { width:100%; background:rgba(255,255,255,.05); border:1px solid var(--line);
-    color:#eceef4; border-radius:11px; padding:11px 12px; font-size:15px; margin-bottom:10px; outline:none; }
+  .tag.def { background:rgba(249,115,22,.15); color:var(--def1); }
+  input, select, textarea { width:100%; background:var(--input); border:1px solid var(--line);
+    color:var(--fg); border-radius:11px; padding:11px 12px; font-size:15px; margin-bottom:10px; outline:none; }
   input:focus, select:focus { border-color: var(--accent); }
-  label { font-size:12.5px; color:#8b93a7; display:block; margin-bottom:4px; letter-spacing:.2px; }
+  label { font-size:12.5px; color:var(--muted); display:block; margin-bottom:4px; letter-spacing:.2px; }
   select { appearance:none; background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><path d="M1 1l5 5 5-5" stroke="%238b93a7" stroke-width="1.6" fill="none"/></svg>'); background-repeat:no-repeat; background-position:right 12px center; }
-  .modal { position:fixed; inset:0; background:rgba(5,6,10,.7); backdrop-filter: blur(4px);
+  .modal { position:fixed; inset:0; background:var(--overlay); backdrop-filter: blur(4px);
     display:none; align-items:flex-start; justify-content:center; z-index:20; padding:16px; overflow:auto; }
   .modal.open { display:flex; }
-  .sheet { background:#141826; border:1px solid var(--line); border-radius:18px; padding:18px; width:100%; max-width:520px; margin-top:24px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .sheet { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; width:100%; max-width:520px; margin-top:24px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
   .sheet h3 { margin:0 0 14px; font-size:16px; }
   video { width:100%; border-radius:14px; background:#000; display:block; }
   #scanZone { position:relative; overflow:hidden; border-radius:14px; }
@@ -69,36 +90,39 @@
   @keyframes scan { 0%,100%{top:18%} 50%{top:82%} }
   .row { display:flex; gap:10px; }
   .row > div { flex:1; }
-  .toast { position:fixed; bottom:96px; left:50%; transform:translateX(-50%); background:#1d2232;
+  .toast { position:fixed; bottom:96px; left:50%; transform:translateX(-50%); background:var(--toast);
     border:1px solid var(--line); padding:10px 18px; border-radius:12px; font-size:13.5px; z-index:30;
     display:none; box-shadow:0 8px 30px rgba(0,0,0,.4); max-width:90%; text-align:center; }
-  nav { position:fixed; bottom:0; left:0; right:0; background:rgba(11,13,20,.9); backdrop-filter: blur(14px);
+  nav { position:fixed; bottom:0; left:0; right:0; background:var(--navbg); backdrop-filter: blur(14px);
     border-top:1px solid var(--line); display:flex; z-index:10; padding-bottom: env(safe-area-inset-bottom); }
-  nav button { flex:1; background:none; border:none; color:#7d8499; padding:9px 0 12px; font-size:11px;
+  nav button { flex:1; background:none; border:none; color:var(--muted2); padding:9px 0 12px; font-size:11px;
     cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; }
   nav button svg { width:21px; height:21px; }
-  nav button.act { color:#a78bfa; }
-  .empty { text-align:center; color:#7d8499; padding:48px 20px; line-height:1.7; }
+  nav button.act { color:var(--mod); }
+  .empty { text-align:center; color:var(--muted2); padding:48px 20px; line-height:1.7; }
   .empty svg { width:54px; height:54px; margin-bottom:12px; opacity:.5; }
-  .del { color:#f87171; background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
-  .mod { color:#a78bfa; background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
+  .del { color:var(--del); background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
+  .mod { color:var(--mod); background:none; border:none; font-size:13px; cursor:pointer; padding:4px 12px 4px 0; }
   .head-actions { margin-left:auto; display:flex; gap:8px; }
   .head-actions .btn { padding:8px 12px; font-size:13px; }
-  .hint { font-size:12.5px; color:#8b93a7; line-height:1.6; margin:6px 0 14px; }
+  .hint { font-size:12.5px; color:var(--muted); line-height:1.6; margin:6px 0 14px; }
   .formcover { width:100%; height:140px; object-fit:contain; border-radius:10px; margin-bottom:10px; display:none; }
   .viewbar { display:flex; gap:6px; margin-bottom:12px; }
-  .viewbar button { flex:1; background:rgba(255,255,255,.05); color:#8b93a7; border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
-  .viewbar button.act { background:rgba(139,92,246,.18); color:#c4b5fd; border-color:rgba(139,92,246,.5); }
-  .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:#141826; flex:0 0 auto; }
-  .compact .cph { width:44px; height:44px; border-radius:6px; background:#141826; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#3a3f55; }
+  .viewbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
+  .viewbar button.act { background:rgba(139,92,246,.18); color:var(--accenttx); border-color:rgba(139,92,246,.5); }
+  .sortbar { display:flex; gap:6px; margin-bottom:12px; }
+  .sortbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
+  .sortbar button.act { background:rgba(139,92,246,.18); color:var(--accenttx); border-color:rgba(139,92,246,.5); }
+  .compact .cimg { width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--phbg); flex:0 0 auto; }
+  .compact .cph { width:44px; height:44px; border-radius:6px; background:var(--phbg); flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:var(--phic); }
   .compact .t2 { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .compact .s2 { font-size:12px; color:#8b93a7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .compact .s2 { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .mosaic { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .mosaic .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  .mosaic .tile img { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#141826; }
-  .mosaic .tile .mph { width:100%; aspect-ratio:1/1; background:#141826; display:flex; align-items:center; justify-content:center; color:#3a3f55; }
-  .mosaic .tile .cap { padding:7px 8px 9px; font-size:11px; line-height:1.4; color:#8b93a7; }
-  .mosaic .tile .cap b { display:block; font-weight:600; font-size:12px; color:#eceef4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mosaic .tile img { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:var(--phbg); }
+  .mosaic .tile .mph { width:100%; aspect-ratio:1/1; background:var(--phbg); display:flex; align-items:center; justify-content:center; color:var(--phic); }
+  .mosaic .tile .cap { padding:7px 8px 9px; font-size:11px; line-height:1.4; color:var(--muted); }
+  .mosaic .tile .cap b { display:block; font-weight:600; font-size:12px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -113,7 +137,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:#5c6478;font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.11</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.12</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -140,6 +164,21 @@ const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 let listMode = localStorage.getItem("list_mode") || "detail";
 function setListMode(m){ listMode = m; localStorage.setItem("list_mode", m); renderList(); }
 const coverPh = (cls) => `<div class="${cls}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`;
+let listSort = localStorage.getItem("list_sort") || "recent";
+function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); renderList(); }
+let themeMode = localStorage.getItem("theme_mode") || "dark";
+function applyTheme(){
+  const light = themeMode === "light" || (themeMode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute("content", light ? "#f2f3f8" : "#0b0d14");
+}
+function setThemeMode(m){ themeMode = m; localStorage.setItem("theme_mode", m); applyTheme(); }
+if (window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: light)");
+  if (mq.addEventListener) mq.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
+}
+applyTheme();
 
 function renderList() {
   const main = document.getElementById("main");
@@ -155,8 +194,18 @@ function renderList() {
     <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
     <button class="${listMode==="mosaic"?"act":""}" onclick="setListMode('mosaic')">Mosa\u00efque</button>
   </div>
+  <div class="sortbar">
+    <button class="${listSort==="recent"?"act":""}" onclick="setSort('recent')">Récents</button>
+    <button class="${listSort==="artiste"?"act":""}" onclick="setSort('artiste')">Artiste</button>
+    <button class="${listSort==="annee"?"act":""}" onclick="setSort('annee')">Année</button>
+    <button class="${listSort==="format"?"act":""}" onclick="setSort('format')">Format</button>
+  </div>
   <input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)">`;
-  const list = records.slice().reverse().filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  let list = records.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  if (listSort === "recent") list = list.slice().reverse();
+  else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
+  else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (listSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun résultat pour cette recherche.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   if (!list.length) { main.innerHTML = h + emptyHtml; return; }
   if (listMode === "mosaic") {
@@ -185,7 +234,7 @@ function renderList() {
           <div class="t">${esc(r.artiste)} \u2014 ${esc(r.titre)}</div>
           <div class="s">${r.format?esc(r.format):""}${r.annee?" \u00b7 "+esc(r.annee):""}${r.barcode?" \u00b7 Code: "+esc(r.barcode):""}</div>
           ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
-          ${r.defaut?`<span class="tag" style="background:rgba(249,115,22,.15);color:#fdba74">${esc(r.defaut)}</span>`:""}
+          ${r.defaut?`<span class="tag def">${esc(r.defaut)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
@@ -336,7 +385,7 @@ async function startScan() {
   document.getElementById("modal").classList.add("open");
   sheet.innerHTML = `<h3>Scanner un code-barres</h3>
     <div id="scanZone"><video id="video" playsinline autoplay></video><div id="scanFrame"></div><div id="scanLine"></div></div>
-    <p style="font-size:13px;color:#8b93a7" id="scanStatus">Initialisation de la caméra...</p>
+    <p style="font-size:13px;color:var(--muted)" id="scanStatus">Initialisation de la caméra...</p>
     <button class="btn sec" style="width:100%" onclick="stopScan()">Fermer</button>`;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     document.getElementById("scanStatus").innerHTML = "Caméra indisponible : la page doit être ouverte en HTTPS depuis Chrome. Saisie manuelle possible via l'onglet Ajouter.";
@@ -540,6 +589,12 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
     <button class="btn sec sm" id="s_test">Tester</button></div>
     <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
+    <label>Thème de l'interface</label>
+    <div class="viewbar" id="themeBar">
+      <button data-t="dark" class="${themeMode==="dark"?"act":""}">Sombre</button>
+      <button data-t="light" class="${themeMode==="light"?"act":""}">Clair</button>
+      <button data-t="system" class="${themeMode==="system"?"act":""}">Système</button>
+    </div>
     <label>Application</label>
     <button class="btn" id="btnInstall" style="display:none; width:100%">Installer l'application sur l'écran d'accueil</button>
     <p class="hint">Si le bouton n'apparaît pas, utilisez le menu Chrome : Ajouter à l'écran d'accueil.</p>
@@ -561,6 +616,9 @@ document.getElementById("btnSet").onclick = () => {
       else toast("Réponse Discogs : " + res.status);
     } catch(e) { toast("Connexion à Discogs impossible"); }
   };
+  document.querySelectorAll("#themeBar button").forEach(b => {
+    b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
+  });
   document.getElementById("btnInstall").onclick = async () => {
     if (!deferredPrompt) { toast("Utilisez le menu Chrome : Ajouter à l'écran d'accueil"); return; }
     deferredPrompt.prompt();
@@ -644,7 +702,7 @@ document.getElementById("modal").addEventListener("click", e => { if (e.target.i
 
 /* ---------- Service worker (PWA) ---------- */
 if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js?v=1.0.11").then((reg) => {
+  navigator.serviceWorker.register("sw.js?v=1.0.12").then((reg) => {
     reg.update().catch(()=>{});
     let reloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
