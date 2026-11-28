@@ -109,7 +109,11 @@
   .viewbar { display:flex; gap:6px; margin-bottom:12px; }
   .viewbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
   .viewbar button.act { background:rgba(139,92,246,.18); color:var(--accenttx); border-color:rgba(139,92,246,.5); }
-  .gh { margin:14px 2px 8px; font-size:11px; font-weight:700; color:var(--muted2); text-transform:uppercase; letter-spacing:.7px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .gh { display:flex; align-items:center; gap:6px; margin:14px 2px 0; padding:4px 2px 6px; font-size:11px; font-weight:700; color:var(--muted2); text-transform:uppercase; letter-spacing:.7px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .gh .gh-a { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gh .gh-n { flex:0 0 auto; font-size:10px; font-weight:600; color:var(--muted); background:var(--input); border-radius:8px; padding:1px 7px; }
+  .gh .gh-c { flex:0 0 auto; font-size:9px; color:var(--muted); transition:transform .15s; }
+  .gh.closed .gh-c { transform:rotate(-90deg); }
   .fbar { display:flex; gap:8px; margin-bottom:12px; }
   .fbar select { flex:1; min-width:0; margin:0; padding:8px 22px 8px 9px; font-size:12.5px; background-position:right 8px center; }
   .ins { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:14px; }
@@ -148,7 +152,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.20</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.21</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -167,7 +171,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.20";
+const APPV = "1.0.21";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -186,6 +190,13 @@ function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); renderL
 let fmtFilter = localStorage.getItem("fmt_filter") || "";
 let etatFilter = localStorage.getItem("etat_filter") || "";
 let insOpen = false;
+let ghClosed = new Set();
+function toggleGh(el) {
+  const key = el.dataset.key;
+  const body = el.nextElementSibling;
+  if (el.classList.contains("closed")) { el.classList.remove("closed"); ghClosed.delete(key); if (body) body.style.display = ""; }
+  else { el.classList.add("closed"); ghClosed.add(key); if (body) body.style.display = "none"; }
+}
 function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); renderList(); }
 function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); renderList(); }
 let themeMode = localStorage.getItem("theme_mode") || "dark";
@@ -271,19 +282,26 @@ function renderList() {
       </div>`; }).join("");
   } else if (listMode === "groupe") {
     const sorted = list.slice().sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
-    let cur = null;
-    h += sorted.map(r => {
-      const i = records.indexOf(r);
+    const groups = [];
+    sorted.forEach(r => {
       const art = r.artiste || "Artiste inconnu";
-      const head = art !== cur ? `<div class="gh">${esc(art)}</div>` : "";
-      cur = art;
-      return head + `<div class="card compact" onclick="openForm({idx:${i}})">
+      const g = groups[groups.length - 1];
+      if (g && g.art === art) g.items.push(r); else groups.push({ art, items: [r] });
+    });
+    h += groups.map(g => {
+      const key = "l|" + g.art;
+      const closed = ghClosed.has(key);
+      return `<div class="gh${closed?" closed":""}" data-key="${esc(key)}" onclick="toggleGh(this)"><span class="gh-a">${esc(g.art)}</span><span class="gh-n">${g.items.length}</span><span class="gh-c">▾</span></div><div class="gitems"${closed?" style='display:none'":""}>` +
+        g.items.map(r => {
+          const i = records.indexOf(r);
+          return `<div class="card compact" onclick="openForm({idx:${i}})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.titre)}</div>
           <div class="s2">${[r.annee,r.format].filter(Boolean).join(" · ")}</div>
         </div>
       </div>`;
+        }).join("") + `</div>`;
     }).join("");
   } else {
     h += list.map(r => {
@@ -378,19 +396,26 @@ function renderWish() {
       </div>`; }).join("");
   } else if (wishMode === "groupe") {
     const sorted = list.slice().sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
-    let cur = null;
-    h += sorted.map(r => {
-      const i = wishes.indexOf(r);
+    const groups = [];
+    sorted.forEach(r => {
       const art = r.artiste || "Artiste inconnu";
-      const head = art !== cur ? `<div class="gh">${esc(art)}</div>` : "";
-      cur = art;
-      return head + `<div class="card compact" onclick="openWishForm(${i})">
+      const g = groups[groups.length - 1];
+      if (g && g.art === art) g.items.push(r); else groups.push({ art, items: [r] });
+    });
+    h += groups.map(g => {
+      const key = "w|" + g.art;
+      const closed = ghClosed.has(key);
+      return `<div class="gh${closed?" closed":""}" data-key="${esc(key)}" onclick="toggleGh(this)"><span class="gh-a">${esc(g.art)}</span><span class="gh-n">${g.items.length}</span><span class="gh-c">▾</span></div><div class="gitems"${closed?" style='display:none'":""}>` +
+        g.items.map(r => {
+          const i = wishes.indexOf(r);
+          return `<div class="card compact" onclick="openWishForm(${i})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.titre)}</div>
           <div class="s2">${[r.annee,r.format].filter(Boolean).join(" · ")}</div>
         </div>
       </div>`;
+        }).join("") + `</div>`;
     }).join("");
   } else {
     h += list.map(r => {
