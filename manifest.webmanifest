@@ -1,6 +1,6 @@
 {
-  "name": "Ma Collection Vinyles",
-  "short_name": "Vinyles",
+  "name": "Vinyle Collection",
+  "short_name": "Vinyle",
   "description": "Gestion de collection de vinyles par scan de codes-barres",
   "start_url": "./",
   "scope": "./",
