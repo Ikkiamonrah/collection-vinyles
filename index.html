@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.41</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.42</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.41";
+const APPV = "1.0.42";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -299,7 +299,11 @@ function renderList() {
       ${genreOpts.map(f=>`<option value="${esc(f)}"${genreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div>`;
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div><div id="listBody">`;
+  main.innerHTML = h + listBodyHtml(prevQ) + `</div>`;
+}
+function listBodyHtml(prevQ) {
+  const n = records.length;
   let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
   lastList = list;
   if (listSort === "recent") list = list.slice().reverse();
@@ -307,7 +311,8 @@ function renderList() {
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (listSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun vinyle ne correspond à la recherche ou aux filtres.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
-  if (!list.length) { main.innerHTML = h + emptyHtml; return; }
+  if (!list.length) return emptyHtml;
+  let h = "";
   if (listMode === "mosaic") {
     h += `<div class="mosaic">` + list.map(r => {
       const i = records.indexOf(r);
@@ -369,9 +374,13 @@ function renderList() {
         </div>
       </div>`; }).join("");
   }
-  main.innerHTML = h;
+  return h;
 }
-function filterList(v){ renderList(); document.getElementById("q").value = v; }
+function filterList(v) {
+  const body = document.getElementById("listBody");
+  if (body && document.getElementById("q")) { body.innerHTML = listBodyHtml(v); return; }
+  renderList(); document.getElementById("q").value = v;
+}
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
 
 /* ---------- Surprise et prix Discogs ---------- */
@@ -511,12 +520,6 @@ function renderWish() {
   const main = document.getElementById("main");
   const prevQ = (document.getElementById("wq")||{}).value || "";
   const wfmtOpts = [...new Set(wishes.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
-  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
-  list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
-  if (wishSort === "recent") list = list.slice().reverse();
-  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
-  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   let h = `<div class="statline"><div><b>${wishes.length}</b>Souhaits</div><div><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div><div><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b>Formats</div></div>
   <div class="row" style="margin-bottom:12px">
     <button class="btn sec" onclick="shareWishlist()">Exporter la wishlist</button>
@@ -539,10 +542,19 @@ function renderWish() {
       ${wfmtOpts.map(f=>`<option value="${esc(f)}"${wishFmtFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)">`;
+  <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)"><div id="wishBody">`;
+  main.innerHTML = h + wishBodyHtml(prevQ) + `</div>`;
+}
+function wishBodyHtml(prevQ) {
+  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
+  if (wishSort === "recent") list = list.slice().reverse();
+  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(r.titre||"").localeCompare(String(b.titre||""), "fr"));
+  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(r.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(r.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  let h = "";
   if (!list.length) {
-    h += `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
-    main.innerHTML = h; return;
+    return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
   }
   if (wishMode === "mosaic") {
     h += `<div class="mosaic">` + list.map(r => {
@@ -607,9 +619,13 @@ function renderWish() {
       </div>`;
     }).join("");
   }
-  main.innerHTML = h;
+  return h;
 }
-function filterWish(v){ renderWish(); document.getElementById("wq").value = v; }
+function filterWish(v) {
+  const body = document.getElementById("wishBody");
+  if (body && document.getElementById("wq")) { body.innerHTML = wishBodyHtml(v); return; }
+  renderWish(); document.getElementById("wq").value = v;
+}
 function delWish(i){ if(confirm("Supprimer ce souhait ?")){ wishes.splice(i,1); saveWl(); renderWish(); toast("Souhait supprimé"); } }
 function wishToCollection(i){
   if(!confirm("Déplacer ce vinyle dans votre collection ?")) return;
