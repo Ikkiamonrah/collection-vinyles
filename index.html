@@ -176,7 +176,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.43</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.44</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -194,7 +194,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.43";
+const APPV = "1.0.44";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -841,6 +841,25 @@ async function coverFallback(artiste, titre) {
       }
     } catch(e) {}
   }
+  if (!out.cover) {
+    try {
+      const res3 = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent((artiste + " " + titre).trim()) + "&entity=album&limit=8", { headers: { "Accept": "application/json" } });
+      if (res3.ok) {
+        const j3 = await res3.json();
+        const key = (artiste||"").toLowerCase().split(/\s+/)[0] || "";
+        const list = j3.results||[];
+        const al = list.find(r => r.artworkUrl100 && key && String(r.artistName||"").toLowerCase().includes(key)) || list.find(r => r.artworkUrl100) || null;
+        if (al) {
+          out.cover = String(al.artworkUrl100).replace("100x100", "600x600");
+          if (!out.artiste) out.artiste = al.artistName || "";
+          if (!out.titre) out.titre = al.collectionName || "";
+          if (!out.annee) out.annee = String(al.releaseDate || "").slice(0,4);
+          if (!out.genre) out.genre = al.primaryGenreName || "";
+          if (!out.format) out.format = "33 tours";
+        }
+      }
+    } catch(e) {}
+  }
   return out;
 }
 
@@ -926,27 +945,46 @@ async function barcodePrefill(code) {
 }
 
 /* ---------- Scanner ---------- */
-let stream = null, detector = null, scanning = false, scanTarget = "collection";
+let stream = null, detector = null, scanning = false, scanTarget = "collection", torchOn = false, scanNext = false;
 async function startScan(target) {
   scanTarget = target || "collection";
+  torchOn = false; scanNext = false;
   const sheet = document.getElementById("sheet");
   document.getElementById("modal").classList.add("open");
   sheet.innerHTML = `<h3>Scanner un code-barres</h3>
     <div id="scanZone"><video id="video" playsinline autoplay></video><div id="scanFrame"></div><div id="scanLine"></div></div>
     <p style="font-size:13px;color:var(--muted)" id="scanStatus">Initialisation de la caméra...</p>
+    <button class="btn sec" id="scanTorch" style="width:100%;display:none">Allumer la torche</button>
+    <label class="chk" style="margin:10px 0 4px"><input type="checkbox" id="scanSerie"${scanTarget==="collection"?" checked":""}> Enchaîner les scans : revenir au scanner après chaque enregistrement</label>
     <button class="btn sec" style="width:100%" onclick="stopScan()">Fermer</button>`;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     document.getElementById("scanStatus").innerHTML = "Caméra indisponible : la page doit être ouverte en HTTPS depuis Chrome. Saisie manuelle possible via le champ Code-barres du formulaire.";
     return;
   }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
     const video = document.getElementById("video");
     video.srcObject = stream;
     await video.play();
+    const track = stream.getVideoTracks()[0];
+    try {
+      const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+      if (caps && caps.torch) {
+        const tb = document.getElementById("scanTorch");
+        tb.style.display = "block";
+        tb.onclick = async () => {
+          try {
+            torchOn = !torchOn;
+            await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+            tb.textContent = torchOn ? "Éteindre la torche" : "Allumer la torche";
+          } catch(e) { toast("Torche indisponible sur cet appareil"); }
+        };
+      }
+    } catch(e) {}
     if ("BarcodeDetector" in window) {
       const fmts = await BarcodeDetector.getSupportedFormats().catch(()=>[]);
-      detector = new BarcodeDetector(fmts.includes("ean_13")?{formats:fmts}:{});
+      const use = ["ean_13","ean_8","upc_a","upc_e"].filter(f=>fmts.includes(f));
+      detector = new BarcodeDetector(use.length?{formats:use}:{});
       document.getElementById("scanFrame").style.display = "block";
       document.getElementById("scanLine").style.display = "block";
       document.getElementById("scanStatus").textContent = "Visez le code-barres au centre du cadre...";
@@ -966,16 +1004,17 @@ async function detectLoop() {
     const codes = await detector.detect(video);
     if (codes.length) { onScan(codes[0].rawValue); return; }
   } catch(e){}
-  setTimeout(detectLoop, 200);
+  setTimeout(detectLoop, 120);
 }
 function stopScan(){ scanning=false; if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} document.getElementById("modal").classList.remove("open"); }
 async function onScan(code) {
   stopScan();
+  if (navigator.vibrate) navigator.vibrate(60);
   if (scanTarget === "wishlist") return onScanWish(code);
   if (records.some(r => r.barcode === code)) { toast("Déjà dans votre collection : " + code); return; }
   let pre = { barcode: code };
   const cached = bcCache[code];
-  if (cached && cached.cover) {
+  if (cached && (cached.artiste || cached.titre)) {
     pre = Object.assign(pre, cached);
     toast("Fiche pré-remplie depuis la pochette mémorisée pour ce code-barres");
   } else {
@@ -990,7 +1029,13 @@ async function onScan(code) {
     }
     toast(pre.artiste || pre.titre ? "Fiche pré-remplie, vérifiez puis enregistrez" : "Aucune information trouvée, saisie manuelle");
   }
+  if (pre.artiste || pre.titre) {
+    bcCache[code] = { artiste: pre.artiste||"", titre: pre.titre||"", annee: pre.annee||"", format: pre.format||"", genre: pre.genre||"", cover: pre.cover||"" };
+    saveCache();
+  }
+  const serie = !!(document.getElementById("scanSerie") && document.getElementById("scanSerie").checked) && scanTarget === "collection";
   openForm(pre);
+  scanNext = serie;
 }
 async function onScanWish(code) {
   if (records.some(r => r.barcode === code)) { toast("Déjà dans votre collection : " + code); return; }
@@ -1123,6 +1168,7 @@ function togglePrete() {
   if (!on) document.getElementById("f_pr").value = "";
 }
 function openForm(rec = {}) {
+  scanNext = false;
   const i = rec.idx !== undefined ? rec.idx : null;
   const r = i !== null ? records[i] : rec;
   formCover = r.cover || "";
@@ -1247,13 +1293,14 @@ function openForm(rec = {}) {
       const dup = records.findIndex(x => ((x.artiste||"") + "||" + (x.titre||"")).toLowerCase() === dk);
       if (dup !== -1 && confirm("« " + rec2.artiste + " - " + rec2.titre + " » figure déjà dans votre collection. Consulter la fiche existante ?")) { openForm({ idx: dup }); return; }
     }
-    if (rec2.barcode && rec2.cover) {
+    if (rec2.barcode && (rec2.artiste || rec2.titre)) {
       bcCache[rec2.barcode] = { artiste: rec2.artiste, titre: rec2.titre, annee: rec2.annee,
         format: rec2.format, genre: rec2.genre, cover: rec2.cover };
       saveCache();
     }
     if (i !== null) records[i] = rec2; else records.push(rec2);
     save(); closeModal(); setView("liste"); toast("Vinyle enregistré");
+    if (scanNext) { scanNext = false; startScan("collection"); }
     if (!rec2.cover && rec2.artiste && rec2.titre) {
       const idx = i !== null ? i : records.length - 1;
       (async () => {
