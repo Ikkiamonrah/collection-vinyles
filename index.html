@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.69</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.70</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,9 +199,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
+const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.69";
+const APPV = "1.0.70";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -699,6 +699,7 @@ function openWishForm(i, pre) {
     <label for="w_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
     <input type="file" id="w_photog" accept="image/*" style="display:none;margin-bottom:10px">
     <button class="btn sec sm" id="w_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
+    <button class="btn sec sm" id="w_ai" style="width:100%;margin-top:8px">Identifier avec l'IA (Mistral)</button>
     <label>Code-barres</label>
     <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
     <button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button>
@@ -735,6 +736,7 @@ function openWishForm(i, pre) {
   document.getElementById("w_photog").onchange = document.getElementById("w_photo").onchange;
   document.getElementById("w_scan").onclick = () => startScan("wishlist");
   document.getElementById("w_ocr").onclick = () => ocrCover("w");
+  document.getElementById("w_ai").onclick = () => aiCover("w");
   document.getElementById("w_pc").onclick = async () => {
     const ar = document.getElementById("w_ar").value.trim();
     const ti = document.getElementById("w_ti").value.trim();
@@ -1196,7 +1198,7 @@ async function ocrCover(kind) {
     toast("Reconnaissance indisponible ; connexion n\u00e9cessaire \u00e0 la premi\u00e8re utilisation");
   }
 }
-async function showOcrChoices(list, kind, q, cover) {
+async function showOcrChoices(list, kind, q, cover, label) {
   try {
     const cvU = await sqCanvas(cover);
     const hu = [hashesOf(cvU)];
@@ -1224,7 +1226,7 @@ async function showOcrChoices(list, kind, q, cover) {
   } catch (e) {}
   const sheet = document.getElementById("cropSheet");
   sheet.innerHTML = `<h3>Album reconnu ?</h3>
-    <p class="hint">Texte lu sur la pochette : \u00ab ${esc(q)} \u00bb.<br>S\u00e9lectionnez l'album correspondant :</p>
+    <p class="hint">${label ? esc(label) : "Texte lu sur la pochette : \u00ab " + esc(q) + " \u00bb."}<br>S\u00e9lectionnez l'album correspondant :</p>
     ${list.map((c, i) => `<button class="ocrItem" data-i="${i}">${c.cover ? `<img src="${esc(c.cover)}" alt="">` : `<span class="ocrNo"></span>`}<span class="ocrT"><b>${esc(c.artiste || "Artiste inconnu")}</b><small>${esc(c.titre)}${c.annee ? " \u00b7 " + esc(c.annee) : ""}${c.match ? " \u00b7 " + c.match + "%" : ""}</small></span></button>`).join("")}
     <div class="row"><button class="btn sec" onclick="closeOcr()">Aucun ne correspond</button></div>`;
   list.forEach((c, i) => { sheet.querySelector('.ocrItem[data-i="' + i + '"]').onclick = () => { closeOcr(); applyOcrChoice(c, kind); }; });
@@ -1247,6 +1249,66 @@ function applyOcrChoice(c, kind) {
   if (c.format && fo.value === "Autre") { fo.value = c.format; n++; }
   toast("Pochette reli\u00e9e \u00e0 l'album : " + (c.artiste || "?") + " - " + (c.titre || "?") + (n ? " \u00b7 " + n + " champ(s) compl\u00e9t\u00e9(s)" : ""));
   barcodeLookup(p);
+}
+async function aiCover(kind) {
+  const p = kind === "w" ? "w" : "f";
+  const btn = document.getElementById(p + "_ai");
+  const im = document.getElementById(p + "_img");
+  const cover = (im && im.style.display === "block" && im.src) ? im.src : "";
+  if (!cover) { toast("Photographiez d'abord la pochette ci-dessus"); return; }
+  const key = localStorage.getItem(MIKEY);
+  if (!key) { toast("Configurez votre clé Mistral dans Réglages"); return; }
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = "Identification par l'IA...";
+  try {
+    let dataUrl = cover;
+    if (cover.startsWith("data:")) {
+      const imgA = new Image();
+      await new Promise((ok, ko) => { imgA.onload = ok; imgA.onerror = ko; imgA.src = cover; });
+      const sc = Math.min(1, 640 / Math.max(imgA.width, imgA.height));
+      const cvA = document.createElement("canvas");
+      cvA.width = Math.max(1, Math.round(imgA.width * sc)); cvA.height = Math.max(1, Math.round(imgA.height * sc));
+      const gA = cvA.getContext("2d"); gA.drawImage(imgA, 0, 0, cvA.width, cvA.height);
+      dataUrl = cvA.toDataURL("image/jpeg", 0.85);
+    } else {
+      const r2 = await fetch(cover);
+      if (!r2.ok) throw new Error("cover");
+      const bl = await r2.blob();
+      dataUrl = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(bl); });
+    }
+    const ask = "Identifie l'album dont voici la pochette. Réponds STRICTEMENT en JSON sur une seule ligne, sans aucun autre texte : {\"artiste\":\"...\",\"titre\":\"...\",\"annee\":\"...\",\"genre\":\"...\"}. Genre en français (Rock, Pop, Jazz, Chanson française...). Si la pochette est illisible ou non identifiable, réponds {\"erreur\":\"illisible\"}.";
+    let data = null, lastErr = "";
+    for (const model of ["pixtral-12b-2409", "mistral-small-latest"]) {
+      try {
+        const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+          body: JSON.stringify({ model: model, messages: [{ role: "user", content: [ { type: "text", text: ask }, { type: "image_url", image_url: dataUrl } ] }] })
+        });
+        if (res.status === 401) { lastErr = "Clé Mistral invalide"; break; }
+        if (!res.ok) { lastErr = "Mistral : " + res.status; continue; }
+        const j = await res.json();
+        const txt = String((((j.choices || [])[0] || {}).message || {}).content || "").trim();
+        const m2 = txt.match(/\{[\s\S]*\}/);
+        if (m2) { try { const d2 = JSON.parse(m2[0]); if (d2 && (d2.artiste || d2.titre)) { data = d2; break; } } catch(e) {} }
+        lastErr = "Réponse IA illisible";
+      } catch(e) { lastErr = "Connexion à Mistral impossible"; }
+    }
+    btn.disabled = false; btn.textContent = orig;
+    if (!data || data.erreur || (!data.artiste && !data.titre)) { toast(data && data.erreur ? "Pochette non identifiable par l'IA" : (lastErr || "Pochette non identifiable par l'IA")); return; }
+    const q = ((data.artiste || "") + " " + (data.titre || "")).trim();
+    const ai = { artiste: data.artiste || "", titre: data.titre || "", annee: String(data.annee || "").slice(0, 4), genre: data.genre || "", format: "33 tours", cover: "" };
+    const list = [ai];
+    try {
+      const more = await ocrCandidates(q);
+      more.forEach(d => { const dup = list.some(x => String(x.artiste||"").toLowerCase() === String(d.artiste||"").toLowerCase() && String(x.titre||"").toLowerCase() === String(d.titre||"").toLowerCase()); if (!dup) list.push(d); });
+    } catch(e) {}
+    ocrLastBits = hashesOf(await sqCanvas(cover)).d;
+    showOcrChoices(list.slice(0, 10), kind, q, cover, "Identification IA : " + (ai.artiste || "?") + " - " + (ai.titre || "?") + (ai.annee ? " (" + ai.annee + ")" : "") + ".");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = orig;
+    toast("Identification IA indisponible ; vérifiez la clé dans Réglages");
+  }
 }
 
 /* ---------- Liste des titres d'un album ---------- */
@@ -1569,6 +1631,7 @@ function openForm(rec = {}) {
     <label for="f_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
     <input type="file" id="f_photog" accept="image/*" style="display:none;margin-bottom:10px">
     <button class="btn sec sm" id="f_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
+    <button class="btn sec sm" id="f_ai" style="width:100%;margin-top:8px">Identifier avec l'IA (Mistral)</button>
     <label>Code-barres</label>
     <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
     <button class="btn sec sm" id="f_scan" style="flex:0 0 auto">Scanner</button>
@@ -1602,6 +1665,7 @@ function openForm(rec = {}) {
   document.getElementById("f_photog").onchange = document.getElementById("f_photo").onchange;
   document.getElementById("f_scan").onclick = () => startScan("collection");
   document.getElementById("f_ocr").onclick = () => ocrCover("c");
+  document.getElementById("f_ai").onclick = () => aiCover("c");
   document.getElementById("f_dg").onclick = async () => {
     const bc = document.getElementById("f_bc").value.trim();
     const ar = document.getElementById("f_ar").value.trim();
@@ -1743,6 +1807,11 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
     <button class="btn sec sm" id="s_test">Tester</button></div>
     <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
+    <label style="margin-top:14px">Clé IA Mistral (facultative)</label>
+    <input id="s_mistral" type="password" value="${esc(localStorage.getItem(MIKEY)||"")}" placeholder="Collez votre clé API Mistral ici">
+    <div class="row"><button class="btn sm" id="s_msave">Enregistrer la clé</button>
+    <button class="btn sec sm" id="s_mtest">Tester</button></div>
+    <p class="hint">Créez une clé sur console.mistral.ai pour activer l'identification des pochettes par IA (bouton « Identifier avec l'IA »). La clé reste stockée uniquement sur votre appareil.</p>
     <label>Devise des prix</label>
     <select id="s_cur">
       <option value="EUR"${getCur()==="EUR"?" selected":""}>Euro (€)</option>
@@ -1804,6 +1873,22 @@ document.getElementById("btnSet").onclick = () => {
       else if (res.status === 429) toast("Limite atteinte, jeton probablement valide");
       else toast("Réponse Discogs : " + res.status);
     } catch(e) { toast("Connexion à Discogs impossible"); }
+  };
+  document.getElementById("s_msave").onclick = () => {
+    const v = document.getElementById("s_mistral").value.trim();
+    if (v) localStorage.setItem(MIKEY, v); else localStorage.removeItem(MIKEY);
+    toast(v ? "Clé Mistral enregistrée" : "Clé supprimée");
+  };
+  document.getElementById("s_mtest").onclick = async () => {
+    const v = document.getElementById("s_mistral").value.trim();
+    if (!v) { toast("Renseignez d'abord la clé"); return; }
+    localStorage.setItem(MIKEY, v);
+    try {
+      const res = await fetch("https://api.mistral.ai/v1/models", { headers: { "Authorization": "Bearer " + v } });
+      if (res.ok) toast("Clé valide, IA opérationnelle");
+      else if (res.status === 401) toast("Clé invalide");
+      else toast("Réponse Mistral : " + res.status);
+    } catch(e) { toast("Connexion à Mistral impossible"); }
   };
   document.querySelectorAll("#themeBar button").forEach(b => {
     b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
