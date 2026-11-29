@@ -152,6 +152,15 @@
   .ibar-t { flex:1; height:7px; border-radius:4px; background:var(--input); overflow:hidden; }
   .ibar-f { --h:262; height:100%; background:linear-gradient(90deg, hsl(var(--h) 82% 64%), hsl(calc(var(--h) + 22) 78% 56%)); }
   .ibar b { flex:0 0 24px; font-size:11.5px; text-align:right; font-weight:600; }
+  .statswrap { display:flex; flex-direction:column; gap:14px; }
+  .statswrap .statline { margin-bottom:0; }
+  .statswrap .statcard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 14px 12px; }
+  .statswrap .ins-h { margin:0 0 10px; }
+  .statswrap .ibar { margin-bottom:8px; }
+  .statswrap .ibar:last-child { margin-bottom:0; }
+  .statswrap .ibar-t { height:8px; }
+  .statswrap .ibar span { flex:0 0 108px; font-size:12.5px; }
+  .statswrap .ibar b { flex-basis:auto; min-width:36px; font-size:12.5px; }
   .trk { font-size:12.5px; color:var(--fg); padding:5px 0; border-bottom:1px solid var(--line); }
   .trk:last-child { border-bottom:none; }
   .trk-p { display:inline-block; min-width:34px; color:var(--muted); font-variant-numeric:tabular-nums; }
@@ -180,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.74</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.75</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -204,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.74";
+const APPV = "1.0.75";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2342,16 +2351,18 @@ function renderStats() {
   const artistN = new Set(records.map(r => String(r.artiste||"").trim()).filter(Boolean)).size;
   const loans = records.filter(r => r.prete).length;
   const statCards = `<div class="statline"><div><b>${records.length}</b>Disques</div><div><b>${artistN}</b>Artistes</div>${pricedTop.length?`<div><b>${fmt2(valSum)}</b>Valeur (${CURS[curTop]||curTop})</div>`:""}<div><b>${loans}</b>Prêts</div></div>`;
-  main.innerHTML = `<h3 style="margin:4px 0 10px">Statistiques</h3>
+  main.innerHTML = `<h3 style="margin:4px 0 2px">Statistiques</h3>
+    <div class="statswrap">
     ${statCards}
-    ${artKeys.length?`<div class="ins-h">Top artistes</div>${stBar(artKeys.map(a=>[a,art[a]]), v=>v)}`:""}
-    ${genKeys.length?`<div class="ins-h">Par genre</div>${stBar(genKeys.map(g=>[g,gen[g]]), v=>v)}`:""}
-    ${pricedTop.length&&genValKeys.length?`<div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}`:""}
-    ${decKeys.length?`<div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}`:""}
-    ${fmtKeys.length?`<div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}`:""}
-    <div class="ins-h">Ajouts par mois</div>
-    ${moTotal?stBar(months.map(m=>[MOIS[m.m]+" "+String(m.y).slice(2), m.n]), v=>v):`<div class="ins-note">Aucun ajout enregistré sur les 12 derniers mois. La date d'ajout est renseignée automatiquement pour les nouveaux vinyles.</div>`}
-    <p class="hint" style="margin-top:14px">Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>`;
+    ${artKeys.length?`<div class="statcard"><div class="ins-h">Top artistes</div>${stBar(artKeys.map(a=>[a,art[a]]), v=>v)}</div>`:""}
+    ${genKeys.length?`<div class="statcard"><div class="ins-h">Par genre</div>${stBar(genKeys.map(g=>[g,gen[g]]), v=>v)}</div>`:""}
+    ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}</div>`:""}
+    ${decKeys.length?`<div class="statcard"><div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}</div>`:""}
+    ${fmtKeys.length?`<div class="statcard"><div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}</div>`:""}
+    <div class="statcard"><div class="ins-h">Ajouts par mois</div>
+    ${moTotal?stBar(months.map(m=>[MOIS[m.m]+" "+String(m.y).slice(2), m.n]), v=>v):`<div class="ins-note">Aucun ajout enregistré sur les 12 derniers mois. La date d\'ajout est renseignée automatiquement pour les nouveaux vinyles.</div>`}</div>
+    <p class="hint" style="margin:0">Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>
+    </div>`;
 }
 
 /* ---------- Navigation ---------- */
