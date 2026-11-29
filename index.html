@@ -93,6 +93,14 @@
   @keyframes scan { 0%,100%{top:18%} 50%{top:82%} }
   .row { display:flex; gap:10px; }
   .row > div { flex:1; }
+  .setlist { border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; }
+  .setrow { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--line); }
+  .setrow:last-child { border-bottom:none; }
+  .setrow:active { background:var(--input); }
+  .setrow svg { flex:0 0 auto; color:var(--accent); }
+  .setrow .sr-t { flex:1; min-width:0; }
+  .setrow .sr-t b { display:block; font-size:14px; color:var(--fg); }
+  .setrow .sr-t span { display:block; font-size:12px; color:var(--muted); line-height:1.4; margin-top:1px; }
   .toast { position:fixed; bottom:96px; left:50%; transform:translateX(-50%); background:var(--toast);
     border:1px solid var(--line); padding:10px 18px; border-radius:12px; font-size:13.5px; z-index:30;
     display:none; box-shadow:0 8px 30px rgba(0,0,0,.4); max-width:90%; text-align:center; }
@@ -168,7 +176,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.42</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.43</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +194,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.42";
+const APPV = "1.0.43";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1294,23 +1302,32 @@ document.getElementById("btnSet").onclick = () => {
       <option value="CAD"${getCur()==="CAD"?" selected":""}>Dollar canadien (CAD)</option>
     </select>
     <p class="hint">Les prochains prix estimés seront affichés dans cette devise, convertis au taux du jour. Les estimations déjà enregistrées conservent leur devise d'origine.</p>
-    <label>Sauvegarde de la collection</label>
-    <div class="row">
-      <button class="btn sec sm" id="s_export">Exporter (JSON)</button>
-      <button class="btn sec sm" id="s_import">Importer une sauvegarde</button>
+    <label>Sauvegarde, export et import</label>
+    <div class="setlist">
+      <div class="setrow" id="sc_exp">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <div class="sr-t"><b>Exporter la sauvegarde</b><span>Fichier JSON complet : collection, wishlist, pochettes par code-barres</span></div>
+      </div>
+      <div class="setrow" id="sc_imp">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21V9m0 0l-4 4m4-4l4 4"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>
+        <div class="sr-t"><b>Importer une sauvegarde</b><span>Restaurer un fichier JSON exporté précédemment</span></div>
+      </div>
+      <div class="setrow" id="sc_csv">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <div class="sr-t"><b>Exporter en CSV</b><span>Tableur universel : Excel, Numbers, LibreOffice</span></div>
+      </div>
+      <div class="setrow" id="sc_xlsx">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M9 9v11"/></svg>
+        <div class="sr-t"><b>Exporter en Excel</b><span>Classeur .xlsx prêt à l'emploi</span></div>
+      </div>
+      <div class="setrow" id="sc_csvimp">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v10m0 0l-4-4m4 4l4-4"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg>
+        <div class="sr-t"><b>Importer un CSV</b><span>Ajouter des vinyles depuis Discogs ou un tableur</span></div>
+      </div>
     </div>
     <input type="file" id="s_file" accept=".json,application/json" style="display:none">
-    <p class="hint">L'export produit un fichier JSON contenant vos vinyles et la mémoire des pochettes par code-barres. Conservez-le hors du téléphone (Drive, e-mail...). L'import remplace la collection actuelle après confirmation.</p>
-    <label>Export de la collection (tableur)</label>
-    <div class="row">
-      <button class="btn sec sm" id="s_csv">Exporter (CSV)</button>
-      <button class="btn sec sm" id="s_xlsx">Exporter (.xlsx)</button>
-    </div>
-    <p class="hint">Le CSV s'ouvre dans Excel, Numbers ou LibreOffice ; le .xlsx est un classeur Excel prêt à l'emploi. Les fichiers sont enregistrés dans les téléchargements de l'appareil.</p>
-    <label>Import de collection (CSV)</label>
-    <div class="row"><button class="btn sec sm" id="s_csvimp">Importer un fichier CSV</button></div>
     <input type="file" id="s_csvfile" accept=".csv,text/csv" style="display:none">
-    <p class="hint">Prend en charge l'export CSV de l'application ou une liste type Discogs (colonnes Artiste, Titre, Année...). Les vinyles du fichier sont ajoutés à la collection actuelle après confirmation.</p>
+    <p class="hint">Les fichiers exportés sont enregistrés dans les téléchargements de l'appareil ; conservez la sauvegarde JSON hors du téléphone (Drive, e-mail...). L'import d'une sauvegarde remplace la collection actuelle après confirmation ; l'import CSV ajoute à la collection existante (colonnes Artiste, Titre, Année...).</p>
     <label>Thème de l'interface</label>
     <div class="viewbar" id="themeBar">
       <button data-t="dark" class="${themeMode==="dark"?"act":""}">Sombre</button>
@@ -1341,17 +1358,17 @@ document.getElementById("btnSet").onclick = () => {
   document.querySelectorAll("#themeBar button").forEach(b => {
     b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
   });
-  document.getElementById("s_export").onclick = () => {
+  document.getElementById("sc_exp").onclick = () => {
     const data = { app: "Vinyle Collection", version: APPV, date: new Date().toISOString().slice(0,10), records, wishes, bc_cache: bcCache };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     dl(blob, "sauvegarde_vinyles_" + new Date().toISOString().slice(0,10) + ".json");
     toast("Sauvegarde téléchargée");
   };
   document.getElementById("s_cur").onchange = (ev) => { localStorage.setItem("currency", ev.target.value); toast("Devise des prix : " + (CURS[ev.target.value] || ev.target.value)); };
-  document.getElementById("s_import").onclick = () => document.getElementById("s_file").click();
-  document.getElementById("s_csv").onclick = () => exportCsv();
-  document.getElementById("s_xlsx").onclick = () => exportXlsx();
-  document.getElementById("s_csvimp").onclick = () => document.getElementById("s_csvfile").click();
+  document.getElementById("sc_imp").onclick = () => document.getElementById("s_file").click();
+  document.getElementById("sc_csv").onclick = () => exportCsv();
+  document.getElementById("sc_xlsx").onclick = () => exportXlsx();
+  document.getElementById("sc_csvimp").onclick = () => document.getElementById("s_csvfile").click();
   document.getElementById("s_csvfile").onchange = (ev) => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
