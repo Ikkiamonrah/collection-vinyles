@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.60</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.61</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,11 +201,13 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.60";
+const APPV = "1.0.61";
 let view = "liste";
-let records = JSON.parse(localStorage.getItem(LS) || "[]");
-let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
-let wishes = JSON.parse(localStorage.getItem(WL) || "[]");
+const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
+let dgCooldown = 0;
+let records = safeJ(LS, []);
+let bcCache = safeJ(BCKEY, {});
+let wishes = safeJ(WL, []);
 const save = () => localStorage.setItem(LS, JSON.stringify(records));
 const saveCache = () => localStorage.setItem(BCKEY, JSON.stringify(bcCache));
 const saveWl = () => localStorage.setItem(WL, JSON.stringify(wishes));
@@ -327,26 +329,24 @@ function buyLinks(artiste, titre) {
 }
 function listBodyHtml(prevQ) {
   const n = records.length;
-  let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
-  lastList = list;
+  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
+  lastList = list.map(x => x.r);
   if (listSort === "recent") list = list.slice().reverse();
-  else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
-  else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (listSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (listSort === "prix") list.sort((a,b) => ((typeof a.prix_val === "number" ? a.prix_val : Infinity) - (typeof b.prix_val === "number" ? b.prix_val : Infinity)));
+  else if (listSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
+  else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.r.annee)||9999) - (parseInt(b.r.annee)||9999)) || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
+  else if (listSort === "format") list.sort((a,b) => String(a.r.format||"").localeCompare(String(b.r.format||""), "fr") || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
+  else if (listSort === "prix") list.sort((a,b) => ((typeof a.r.prix_val === "number" ? a.r.prix_val : Infinity) - (typeof b.r.prix_val === "number" ? b.r.prix_val : Infinity)));
   const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun vinyle ne correspond à la recherche ou aux filtres.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   if (!list.length) return emptyHtml;
   let h = "";
   if (listMode === "mosaic") {
-    h += `<div class="mosaic">` + list.map(r => {
-      const i = records.indexOf(r);
+    h += `<div class="mosaic">` + list.map(({r, i}) => {
       return `<div class="tile" onclick="openForm({idx:${i}})">
         ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
       </div>`; }).join("") + `</div>`;
   } else if (listMode === "compact") {
-    h += list.map(r => {
-      const i = records.indexOf(r);
+    h += list.map(({r, i}) => {
       return `<div class="card compact" onclick="openForm({idx:${i}})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
@@ -356,9 +356,9 @@ function listBodyHtml(prevQ) {
         </div>
       </div>`; }).join("");
   } else if (listMode === "groupe") {
-    const sorted = list.slice().sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
+    const sorted = list.slice().sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
     const groups = [];
-    sorted.forEach(r => {
+    sorted.forEach(({r}) => {
       const art = r.artiste || "Artiste inconnu";
       const g = groups[groups.length - 1];
       if (g && g.art === art) g.items.push(r); else groups.push({ art, items: [r] });
@@ -367,8 +367,7 @@ function listBodyHtml(prevQ) {
       const key = "l|" + g.art;
       const closed = ghClosed.has(key);
       return `<div class="gh${closed?" closed":""}" data-key="${esc(key)}" onclick="toggleGh(this)"><span class="gh-a">${esc(g.art)}</span><span class="gh-n">${g.items.length}</span><span class="gh-c">▾</span></div><div class="gitems"${closed?" style='display:none'":""}>` +
-        g.items.map(r => {
-          const i = records.indexOf(r);
+        g.items.map(({r, i}) => {
           return `<div class="card compact" onclick="openForm({idx:${i}})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
@@ -379,8 +378,7 @@ function listBodyHtml(prevQ) {
         }).join("") + `</div>`;
     }).join("");
   } else {
-    h += list.map(r => {
-      const i = records.indexOf(r);
+    h += list.map(({r, i}) => {
       return `<div class="card" onclick="openForm({idx:${i}})">
         ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
         <div class="body">
@@ -401,10 +399,15 @@ function listBodyHtml(prevQ) {
   }
   return h;
 }
+let flT = null;
 function filterList(v) {
-  const body = document.getElementById("listBody");
-  if (body && document.getElementById("q")) { body.innerHTML = listBodyHtml(v); return; }
-  renderList(); document.getElementById("q").value = v;
+  clearTimeout(flT);
+  flT = setTimeout(() => {
+    if (view !== "liste") return;
+    const body = document.getElementById("listBody");
+    if (body && document.getElementById("q")) { body.innerHTML = listBodyHtml(v); return; }
+    renderList(); const q = document.getElementById("q"); if (q) q.value = v;
+  }, 160);
 }
 async function recPrice(i) {
   const r = records[i];
@@ -503,23 +506,26 @@ async function wishPrice(i) {
   } catch(e) { toast("Recherche de prix indisponible"); }
 }
 async function estimateCollection() {
+  if (!localStorage.getItem(TKEY)) { toast("Configurez d'abord votre jeton Discogs dans R\u00e9glages"); return; }
   const btn = document.getElementById("valBtn");
   if (btn) btn.disabled = true;
-  let done = 0, got = 0;
+  let done = 0, got = 0, limited = false;
   try {
     for (let idx = 0; idx < records.length; idx++) {
+      if (Date.now() < dgCooldown) { limited = true; break; }
       const r = records[idx];
       if (!r.artiste && !r.titre) continue;
       if (btn) btn.textContent = "Estimation " + (++done) + "/" + records.length + "...";
       try {
         const p = await bestPrice(r.artiste, r.titre);
-        if (p) { records[idx].prix = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " · " + p.src; records[idx].prix_val = p.val; records[idx].prix_cur = p.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
+        if (p) { records[idx].prix = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " \u00b7 " + p.src; records[idx].prix_val = p.val; records[idx].prix_cur = p.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
       } catch(e) {}
       await new Promise(rs => setTimeout(rs, 3000));
     }
   } finally {
-    save(); renderList();
-    toast(got ? "Prix le moins cher estimé pour " + got + " vinyle(s) sur " + records.length : "Aucun prix trouvé ; vérifiez le jeton Discogs ou les titres des albums");
+    save(); if (view === "liste") renderList();
+    if (limited) toast("Estimation interrompue : limite Discogs atteinte, relancez dans une minute");
+    else toast(got ? "Prix le moins cher estim\u00e9 pour " + got + " vinyle(s) sur " + records.length : "Aucun prix trouv\u00e9 ; v\u00e9rifiez le jeton Discogs ou les titres des albums");
   }
 }
 
@@ -578,27 +584,25 @@ function renderWish() {
   main.innerHTML = h + wishBodyHtml(prevQ) + `</div>`;
 }
 function wishBodyHtml(prevQ) {
-  let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
-  list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
+  let list = wishes.map((r, i) => ({ r, i })).filter(({r}) => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  list = list.filter(({r}) => !wishFmtFilter || r.format === wishFmtFilter);
   if (wishSort === "recent") list = list.slice().reverse();
-  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
-  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (wishSort === "prix") list.sort((a,b) => { const va = parseFloat(String(a.prix||"").replace(",", ".")), vb = parseFloat(String(b.prix||"").replace(",", ".")); return (isNaN(va) ? Infinity : va) - (isNaN(vb) ? Infinity : vb); });
+  else if (wishSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
+  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.r.annee)||9999) - (parseInt(b.r.annee)||9999)) || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
+  else if (wishSort === "format") list.sort((a,b) => String(a.r.format||"").localeCompare(String(b.r.format||""), "fr") || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
+  else if (wishSort === "prix") list.sort((a,b) => { const va = parseFloat(String(a.r.prix||"").replace(",", ".")), vb = parseFloat(String(b.r.prix||"").replace(",", ".")); return (isNaN(va) ? Infinity : va) - (isNaN(vb) ? Infinity : vb); });
   let h = "";
   if (!list.length) {
     return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
   }
   if (wishMode === "mosaic") {
-    h += `<div class="mosaic">` + list.map(r => {
-      const i = wishes.indexOf(r);
+    h += `<div class="mosaic">` + list.map(({r, i}) => {
       return `<div class="tile" onclick="openWishForm(${i})">
         ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
       </div>`; }).join("") + `</div>`;
   } else if (wishMode === "detail") {
-    h += list.map(r => {
-      const i = wishes.indexOf(r);
+    h += list.map(({r, i}) => {
       const sub = [r.annee, r.format, r.barcode?("Code: "+r.barcode):""].filter(Boolean).join(" · ");
       return `<div class="card" onclick="openWishForm(${i})">
         ${r.cover?`<img class="cover" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
@@ -618,9 +622,9 @@ function wishBodyHtml(prevQ) {
         </div>
       </div>`; }).join("");
   } else if (wishMode === "groupe") {
-    const sorted = list.slice().sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
+    const sorted = list.slice().sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
     const groups = [];
-    sorted.forEach(r => {
+    sorted.forEach(({r}) => {
       const art = r.artiste || "Artiste inconnu";
       const g = groups[groups.length - 1];
       if (g && g.art === art) g.items.push(r); else groups.push({ art, items: [r] });
@@ -629,8 +633,7 @@ function wishBodyHtml(prevQ) {
       const key = "w|" + g.art;
       const closed = ghClosed.has(key);
       return `<div class="gh${closed?" closed":""}" data-key="${esc(key)}" onclick="toggleGh(this)"><span class="gh-a">${esc(g.art)}</span><span class="gh-n">${g.items.length}</span><span class="gh-c">▾</span></div><div class="gitems"${closed?" style='display:none'":""}>` +
-        g.items.map(r => {
-          const i = wishes.indexOf(r);
+        g.items.map(({r, i}) => {
           return `<div class="card compact" onclick="openWishForm(${i})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
@@ -641,8 +644,7 @@ function wishBodyHtml(prevQ) {
         }).join("") + `</div>`;
     }).join("");
   } else {
-    h += list.map(r => {
-      const i = wishes.indexOf(r);
+    h += list.map(({r, i}) => {
       return `<div class="card compact" onclick="openWishForm(${i})">
         ${r.cover?`<img class="cimg" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('cph')">`:`<div class="cph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
         <div style="flex:1;min-width:0">
@@ -654,10 +656,15 @@ function wishBodyHtml(prevQ) {
   }
   return h;
 }
+let fwT = null;
 function filterWish(v) {
-  const body = document.getElementById("wishBody");
-  if (body && document.getElementById("wq")) { body.innerHTML = wishBodyHtml(v); return; }
-  renderWish(); document.getElementById("wq").value = v;
+  clearTimeout(fwT);
+  fwT = setTimeout(() => {
+    if (view !== "wish") return;
+    const body = document.getElementById("wishBody");
+    if (body && document.getElementById("wq")) { body.innerHTML = wishBodyHtml(v); return; }
+    renderWish(); const q = document.getElementById("wq"); if (q) q.value = v;
+  }, 160);
 }
 function delWish(i){ if(confirm("Supprimer ce souhait ?")){ wishes.splice(i,1); saveWl(); renderWish(); toast("Souhait supprimé"); } }
 function wishToCollection(i){
@@ -820,6 +827,7 @@ async function barcodeLookup(p) {
 async function discogsSearch(params) {
   const token = localStorage.getItem(TKEY);
   if (!token) { toast("Configurez votre jeton Discogs dans Réglages"); return null; }
+  if (Date.now() < dgCooldown) return null;
   const u = new URL("https://api.discogs.com/database/search");
   u.searchParams.set("token", token);
   for (const k in params) u.searchParams.set(k, params[k]);
@@ -945,12 +953,13 @@ function ocrQuery(text) {
 }
 async function discogsList(params) {
   const token = localStorage.getItem(TKEY);
-  if (!token) return [];
+  if (!token || Date.now() < dgCooldown) return [];
   const u = new URL("https://api.discogs.com/database/search");
   u.searchParams.set("token", token);
   for (const k in params) u.searchParams.set(k, params[k]);
   u.searchParams.set("per_page", "10");
   const res = await fetch(u, { headers: { "Accept": "application/json" } });
+  if (res.status === 429) { dgCooldown = Date.now() + 60000; toast("Limite Discogs atteinte ; reprise dans une minute"); return []; }
   if (!res.ok) return [];
   const j = await res.json();
   const all = j.results || [];
@@ -1800,8 +1809,11 @@ function exportXlsx() {
 function dl(blob, name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000); }
 
 /* ---------- Menu d'ajout ---------- */
-let suggList = [];
+let suggList = [], suggPool = [], suggPoolDate = 0, suggShown = new Set(), suggBusy = false;
 async function renderSuggest() {
+  if (suggBusy) return;
+  suggBusy = true;
+  try {
   const main = document.getElementById("main");
   if (!records.length && !wishes.length) {
     main.innerHTML = `<div class="empty">Ajoutez d'abord des vinyles \u00e0 votre collection<br>pour recevoir des suggestions d'achat.</div>`;
@@ -1826,6 +1838,7 @@ async function renderSuggest() {
         <div style="margin-top:8px">\u00c9couter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([s.artiste, s.titre].filter(Boolean).join(" "))}">YouTube</a></div>
       </div>
     </div>`).join("");
+  } finally { suggBusy = false; }
 }
 function suggAdd(i) {
   const s = suggList[i];
@@ -1853,6 +1866,13 @@ async function suggestPool() {
   const cands = [], seen = new Set(), seenB = new Set();
   const addC = (s, sc) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; if (EXO.test(String(s.titre||""))) return; const t = suggClean(s.titre); if (!t) return; const k = ((s.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); const b = normK(s.artiste) + "|" + normK(t); if (!k || k === "|" || seen.has(k) || known.has(k) || knownB.has(b) || seenB.has(b)) return; seen.add(k); seenB.add(b); cands.push({ artiste: s.artiste, titre: t, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
   const gscore = g => { let n = 0; String(g||"").split(",").map(x => x.trim()).filter(Boolean).forEach(x => { n += lcg[x] || lcg[x.toLowerCase()] || 0; }); return Math.min(9, n); };
+  const shownK = c => ((c.artiste||"") + "|" + (c.titre||"")).toLowerCase().replace(/\s+/g, " ").trim();
+  const candOk = c => { const a = String(c.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return false; if (EXO.test(String(c.titre||""))) return false; const t = suggClean(c.titre); if (!t) return false; const k = ((c.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); const b = normK(c.artiste) + "|" + normK(t); return !!k && k !== "|" && !known.has(k) && !knownB.has(b); };
+  const suggPick = (src) => { const pool = src.slice(); for (let i = pool.length - 1; i > 0; i--) { const j2 = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j2]] = [pool[j2], pool[i]]; } pool.sort((a,b) => (b.score||0) - (a.score||0)); return pool.slice(0, 5); };
+  if (suggPool.length && Date.now() - suggPoolDate < 86400000) {
+    const avail = suggPool.filter(c => candOk(c) && !suggShown.has(shownK(c)));
+    if (avail.length >= 5) { const picks = suggPick(avail); picks.forEach(p => suggShown.add(shownK(p))); return picks; }
+  }
   if (localStorage.getItem(TKEY)) {
     for (const a of seeds) {
       try {
@@ -1907,10 +1927,9 @@ async function suggestPool() {
       if (cands.length >= 20) break;
     }
   }
-  const pool = cands.slice();
-  for (let i = pool.length - 1; i > 0; i--) { const j2 = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j2]] = [pool[j2], pool[i]]; }
-  pool.sort((a,b) => (b.score||0) - (a.score||0));
-  const picks = pool.slice(0, 5);
+  suggPool = cands.slice(); suggPoolDate = Date.now(); suggShown = new Set();
+  const picks = suggPick(cands.slice());
+  picks.forEach(p => suggShown.add(shownK(p)));
   for (const p of picks) {
     if (p.cover || !p.rgid) continue;
     try {
