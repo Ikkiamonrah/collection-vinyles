@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.46</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.47</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.46";
+const APPV = "1.0.47";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -567,9 +567,9 @@ function wishBodyHtml(prevQ) {
   let list = wishes.filter(r => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
   list = list.filter(r => !wishFmtFilter || r.format === wishFmtFilter);
   if (wishSort === "recent") list = list.slice().reverse();
-  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(r.titre||"").localeCompare(String(b.titre||""), "fr"));
-  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(r.artiste||"").localeCompare(String(b.artiste||""), "fr"));
-  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(r.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
+  else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   let h = "";
   if (!list.length) {
     return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
