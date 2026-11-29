@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.68</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.69</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.68";
+const APPV = "1.0.69";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -329,7 +329,7 @@ function buyLinks(artiste, titre) {
 }
 function listBodyHtml(prevQ) {
   const n = records.length;
-  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
+  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
   lastList = list.map(x => x.r);
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
@@ -589,7 +589,7 @@ function renderWish() {
       ${wgenreOpts.map(f=>`<option value="${esc(f)}"${wishGenreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)"><div id="wishBody">`;
+  <div class="row" style="margin-bottom:10px"><input id="wq" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterWish(this.value)" style="flex:1;margin-bottom:0"></div><div id="wishBody">`;
   main.innerHTML = h + wishBodyHtml(prevQ) + `</div>`;
 }
 function wishBodyHtml(prevQ) {
