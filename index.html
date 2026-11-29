@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.62</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.63</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.62";
+const APPV = "1.0.63";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -935,6 +935,21 @@ async function coverFallback(artiste, titre) {
 
 /* ---------- Reconnaissance de pochette (OCR + bases publiques) ---------- */
 let ocrLoader = null;
+let ocrLastBits = null;
+let ocrMem = safeJ("ocr_mem_v1", {});
+const saveOcrMem = () => { const ks = Object.keys(ocrMem); if (ks.length > 200) for (const k of ks.slice(0, ks.length - 200)) delete ocrMem[k]; try { localStorage.setItem("ocr_mem_v1", JSON.stringify(ocrMem)); } catch(e) {} };
+function memMatch(bits) {
+  if (!bits) return null;
+  for (const k in ocrMem) { const e = ocrMem[k]; let n = 0; for (let i = 0; i < 64; i++) if (e.bits[i] !== bits[i]) n++; if (n <= 8) return e.album; }
+  return null;
+}
+function memSave(bits, album) {
+  if (!bits || !album || !(album.artiste || album.titre)) return;
+  const key = bits.join("");
+  if (ocrMem[key]) return;
+  ocrMem[key] = { bits: bits.slice(), album: { artiste: album.artiste||"", titre: album.titre||"", annee: album.annee||"", genre: album.genre||"", format: album.format||"", cover: album.cover||"" } };
+  saveOcrMem();
+}
 function ensureTesseract() {
   if (window.Tesseract) return Promise.resolve();
   if (!ocrLoader) ocrLoader = new Promise((ok, ko) => {
@@ -950,6 +965,16 @@ const OCR_STOP = new Set(["stereo", "st\u00e9r\u00e9o", "mono", "side", "vinyl",
 function ocrQuery(text) {
   const words = (text || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(w => w.length > 1 && !OCR_STOP.has(w.toLowerCase()));
   return words.slice(0, 10).join(" ");
+}
+function ocrQueries(text) {
+  const base = ocrQuery(text) || "";
+  const qs = base ? [base] : [];
+  const q5 = base ? base.split(" ").slice(0, 5).join(" ") : "";
+  if (q5 && q5 !== base) qs.push(q5);
+  const caps = (text || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(w => w.length > 2 && w === w.toUpperCase() && w !== w.toLowerCase() && !OCR_STOP.has(w.toLowerCase()));
+  const qc = caps.slice(0, 6).join(" ");
+  if (qc && qs.indexOf(qc) < 0) qs.push(qc);
+  return qs.slice(0, 3);
 }
 async function discogsList(params) {
   const token = localStorage.getItem(TKEY);
@@ -985,6 +1010,21 @@ async function ocrCandidates(q) {
       });
     }
   } catch (e) {}
+  try {
+    const res3 = await fetch("https://musicbrainz.org/ws/2/release-group?query=" + encodeURIComponent(q) + "&fmt=json&limit=10", { headers: { "Accept": "application/json" } });
+    if (res3.ok) {
+      const j3 = await res3.json();
+      for (const rg of (j3["release-groups"] || []).slice(0, 6)) {
+        const ac = (rg["artist-credit"] || [])[0];
+        const album = { artiste: (ac && (ac.name || (ac.artist && ac.artist.name))) || "", titre: rg.title || "", annee: String(rg["first-release-date"] || "").slice(0, 4), format: "33 tours", genre: "", cover: "" };
+        try {
+          const img = await fetch("https://coverartarchive.org/release-group/" + rg.id + "/front-250");
+          if (img.ok && (img.headers.get("content-type") || "").startsWith("image")) album.cover = img.url;
+        } catch (e) {}
+        if (album.cover) out.push(album);
+      }
+    }
+  } catch (e) {}
   const seen = new Set(), uniq = [];
   for (const d of out) {
     const k = ((d.artiste || "") + "|" + (d.titre || "")).toLowerCase().replace(/\s+/g, " ").trim();
@@ -993,20 +1033,91 @@ async function ocrCandidates(q) {
   }
   return uniq.slice(0, 8);
 }
-async function imgBits(src) {
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = src; });
-  const cv = document.createElement("canvas");
-  cv.width = 9; cv.height = 8;
-  const ctx = cv.getContext("2d");
-  ctx.drawImage(img, 0, 0, 9, 8);
-  const px = ctx.getImageData(0, 0, 9, 8).data;
-  const g = [];
-  for (let i = 0; i < 72; i++) { const j = i * 4; g.push(.299 * px[j] + .587 * px[j + 1] + .114 * px[j + 2]); }
-  const bits = [];
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(g[y * 9 + x] < g[y * 9 + x + 1] ? 1 : 0);
-  return bits;
+function sqCanvas(src) {
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const cv = document.createElement("canvas");
+      cv.width = 64; cv.height = 64;
+      const g = cv.getContext("2d");
+      g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 64, 64);
+      ok(cv);
+    };
+    img.onerror = ko;
+    img.src = src;
+  });
+}
+function rotCanvas(cv, n) {
+  const c = document.createElement("canvas");
+  c.width = cv.width; c.height = cv.height;
+  const g = c.getContext("2d");
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate(n * Math.PI / 2);
+  g.drawImage(cv, -cv.width / 2, -cv.height / 2);
+  return c;
+}
+function hashesOf(cv) {
+  const cv9 = document.createElement("canvas"); cv9.width = 9; cv9.height = 8;
+  const c9 = cv9.getContext("2d"); c9.drawImage(cv, 0, 0, 9, 8);
+  const px9 = c9.getImageData(0, 0, 9, 8).data;
+  const g9 = [];
+  for (let i = 0; i < 72; i++) { const j = i * 4; g9.push(.299 * px9[j] + .587 * px9[j + 1] + .114 * px9[j + 2]); }
+  const d = [];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) d.push(g9[y * 9 + x] < g9[y * 9 + x + 1] ? 1 : 0);
+  const cv32 = document.createElement("canvas"); cv32.width = 32; cv32.height = 32;
+  const c32 = cv32.getContext("2d"); c32.drawImage(cv, 0, 0, 32, 32);
+  const p32 = c32.getImageData(0, 0, 32, 32).data;
+  const g32 = [];
+  for (let i = 0; i < 1024; i++) { const j = i * 4; g32.push(.299 * p32[j] + .587 * p32[j + 1] + .114 * p32[j + 2]); }
+  const COS = [];
+  for (let u = 0; u < 32; u++) { COS[u] = []; for (let x = 0; x < 32; x++) COS[u][x] = Math.cos((2 * x + 1) * u * Math.PI / 64); }
+  const dct = [];
+  for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) {
+    let s = 0;
+    for (let y = 0; y < 32; y++) { const cy = COS[u][y]; for (let x = 0; x < 32; x++) s += g32[y * 32 + x] * COS[v][x] * cy; }
+    dct.push(s);
+  }
+  const ac = dct.slice(1);
+  const med = ac.slice().sort((a, b) => a - b)[Math.floor(ac.length / 2)];
+  const p = [];
+  for (let i = 1; i < 64; i++) p.push(dct[i] > med ? 1 : 0);
+  const cvH = document.createElement("canvas"); cvH.width = 64; cvH.height = 64;
+  const cH = cvH.getContext("2d"); cH.drawImage(cv, 0, 0, 64, 64);
+  const pH = cH.getImageData(0, 0, 64, 64).data;
+  const h = new Array(64).fill(0);
+  for (let i = 0; i < 64 * 64; i++) { const j = i * 4; h[(pH[j] >> 6) * 16 + (pH[j + 1] >> 6) * 4 + (pH[j + 2] >> 6)]++; }
+  for (let i = 0; i < 64; i++) h[i] /= (64 * 64);
+  return { d, p, h };
+}
+function hashDist(a, b) { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n / a.length; }
+function histDist(a, b) { let s = 0; for (let i = 0; i < 64; i++) s += Math.abs(a[i] - b[i]); return s / 2; }
+function bandCanvas(cv, bottom) {
+  const w = cv.width, h = cv.height;
+  const bh = Math.round(h * 0.45);
+  const y0 = bottom ? h - bh : 0;
+  const t = document.createElement("canvas");
+  t.width = Math.min(2000, w * 2); t.height = bh * 2;
+  const g = t.getContext("2d");
+  g.drawImage(cv, 0, y0, w, bh, 0, 0, t.width, t.height);
+  const d = g.getImageData(0, 0, t.width, t.height), px = d.data;
+  const hist = new Array(256).fill(0);
+  let n = 0;
+  for (let i = 0; i < px.length; i += 4) { hist[px[i]]++; n++; }
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, thr = 127;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue;
+    const wF = n - wB; if (!wF) break;
+    sumB += i * hist[i];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; thr = i; }
+  }
+  for (let i = 0; i < px.length; i += 4) { const v = px[i] > thr ? 255 : 0; px[i] = px[i + 1] = px[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+  return t;
 }
 function ocrPrep(img) {
   const k = Math.max(1, 1000 / Math.max(img.width, img.height));
@@ -1032,6 +1143,10 @@ async function ocrCover(kind) {
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = "Chargement du lecteur...";
   try {
+    const cv0 = await sqCanvas(cover);
+    ocrLastBits = hashesOf(cv0).d;
+    const mem = memMatch(ocrLastBits);
+    if (mem) { btn.disabled = false; btn.textContent = orig; applyOcrChoice(mem, kind); toast("Pochette reconnue : album d\u00e9j\u00e0 identifi\u00e9 sur cet appareil"); return; }
     await ensureTesseract();
     const img = new Image();
     await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = cover; });
@@ -1039,15 +1154,29 @@ async function ocrCover(kind) {
     const FR = { "loading tesseract core": "Chargement du moteur", "initializing tesseract": "Initialisation", "loading language traineddata": "T\u00e9l\u00e9chargement des langues", "initializing api": "Pr\u00e9paration", "recognizing text": "Reconnaissance" };
     const worker = await Tesseract.createWorker("eng+fra", 1, { logger: (m) => { if (m.status && FR[m.status]) btn.textContent = FR[m.status] + (m.progress != null ? " " + Math.round(m.progress * 100) + "%" : ""); } });
     const out = await worker.recognize(cv);
+    let text = (out.data || {}).text || "";
+    try {
+      await worker.setParameters({ tessedit_pageseg_mode: "6" });
+      const outT = await worker.recognize(bandCanvas(cv, 0));
+      text += " " + ((outT.data || {}).text || "");
+      const outB = await worker.recognize(bandCanvas(cv, 1));
+      text += " " + ((outB.data || {}).text || "");
+    } catch(e) {}
     await worker.terminate();
-    const q = ocrQuery((out.data || {}).text || "");
-    if (!q) { btn.disabled = false; btn.textContent = orig; toast("Aucun texte lisible sur la pochette, essayez une photo nette et de face"); return; }
+    const qs = ocrQueries(text);
+    if (!qs.length) { btn.disabled = false; btn.textContent = orig; toast("Aucun texte lisible sur la pochette, essayez une photo nette et de face"); return; }
     btn.textContent = "Recherche de l'album...";
-    let list = await ocrCandidates(q);
-    if (!list.length) { const q2 = q.split(" ").slice(0, 5).join(" "); if (q2 && q2 !== q) list = await ocrCandidates(q2); }
+    const tally = new Map();
+    for (const q of qs) {
+      try {
+        const part = await ocrCandidates(q);
+        part.forEach(d => { const k = ((d.artiste||"") + "|" + (d.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|") return; const e = tally.get(k); if (e) e.n++; else tally.set(k, { d, n: 1 }); });
+      } catch(e) {}
+    }
+    const list = Array.from(tally.values()).sort((a,b) => b.n - a.n).map(e => e.d).slice(0, 10);
     btn.disabled = false; btn.textContent = orig;
     if (!list.length) { toast("Aucun album trouv\u00e9 \u00e0 partir du texte de la pochette"); return; }
-    showOcrChoices(list, kind, q, cover);
+    showOcrChoices(list, kind, qs[0], cover);
   } catch (e) {
     btn.disabled = false; btn.textContent = orig;
     toast("Reconnaissance indisponible ; connexion n\u00e9cessaire \u00e0 la premi\u00e8re utilisation");
@@ -1055,13 +1184,23 @@ async function ocrCover(kind) {
 }
 async function showOcrChoices(list, kind, q, cover) {
   try {
-    const pb = await imgBits(cover);
+    const cvU = await sqCanvas(cover);
+    const hu = [hashesOf(cvU)];
+    for (let r = 1; r < 4; r++) hu.push(hashesOf(rotCanvas(cvU, r)));
     const scored = [];
     for (const c of list) {
       if (!c.cover) continue;
-      try { const b = await imgBits(c.cover); let d = 0; for (let i = 0; i < 64; i++) if (pb[i] !== b[i]) d++; scored.push([d, c]); } catch (e) {}
+      try {
+        const hc = hashesOf(await sqCanvas(c.cover));
+        let best = 1;
+        for (const h2 of hu) {
+          const s = .45 * hashDist(h2.d, hc.d) + .45 * hashDist(h2.p, hc.p) + .10 * histDist(h2.h, hc.h);
+          if (s < best) best = s;
+        }
+        scored.push([best, c]);
+      } catch (e) {}
     }
-    const good = scored.filter(s => s[0] <= 24).sort((a, b) => a[0] - b[0]).map(s => s[1]);
+    const good = scored.filter(s => s[0] <= 0.28).sort((a, b) => a[0] - b[0]).map(s => s[1]);
     if (good.length) list = good.concat(list.filter(c => good.indexOf(c) < 0));
   } catch (e) {}
   const sheet = document.getElementById("cropSheet");
@@ -1078,6 +1217,7 @@ function closeOcr() {
 }
 function applyOcrChoice(c, kind) {
   const p = kind === "w" ? "w" : "f";
+  memSave(ocrLastBits, c);
   let n = 0;
   const setIf = (id, v) => { const el = document.getElementById(id); if (v && !String(el.value).trim()) { el.value = v; n++; } };
   setIf(p + "_ar", c.artiste);
