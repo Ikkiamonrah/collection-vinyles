@@ -124,6 +124,11 @@
   .head-actions { margin-left:auto; display:flex; gap:8px; }
   .head-actions .btn { padding:8px 12px; font-size:13px; }
   .hint { font-size:12.5px; color:var(--muted); line-height:1.6; margin:6px 0 14px; }
+  .ocrItem { display:flex; align-items:center; gap:12px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:8px; color:var(--fg); text-align:left; }
+  .ocrItem:active { border-color:var(--accent); }
+  .ocrItem img, .ocrNo { width:52px; height:52px; border-radius:8px; object-fit:cover; flex:0 0 auto; background:var(--line); }
+  .ocrT b { display:block; font-size:14px; }
+  .ocrT small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; line-height:1.35; }
   .formcover { width:100%; height:140px; object-fit:contain; border-radius:10px; margin-bottom:10px; display:none; }
   .viewbar { display:flex; gap:6px; margin-bottom:12px; }
   .viewbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; }
@@ -176,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.45</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.46</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -194,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.45";
+const APPV = "1.0.46";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -659,6 +664,7 @@ function openWishForm(i, pre) {
     <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
     <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
     <input type="file" id="w_photo" accept="image/*" style="display:none;margin-bottom:10px">
+    <button class="btn sec sm" id="w_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
     <label>Code-barres</label>
     <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
     <button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button>
@@ -692,6 +698,7 @@ function openWishForm(i, pre) {
     e.target.value = "";
   };
   document.getElementById("w_scan").onclick = () => startScan("wishlist");
+  document.getElementById("w_ocr").onclick = () => ocrCover("w");
   document.getElementById("w_pc").onclick = async () => {
     const ar = document.getElementById("w_ar").value.trim();
     const ti = document.getElementById("w_ti").value.trim();
@@ -866,6 +873,147 @@ async function coverFallback(artiste, titre) {
     } catch(e) {}
   }
   return out;
+}
+
+/* ---------- Reconnaissance de pochette (OCR + bases publiques) ---------- */
+let ocrLoader = null;
+function ensureTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!ocrLoader) ocrLoader = new Promise((ok, ko) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    s.onload = () => ok();
+    s.onerror = () => { ocrLoader = null; ko(new Error("tesseract")); };
+    document.head.appendChild(s);
+  });
+  return ocrLoader;
+}
+function ocrQuery(text) {
+  const words = (text || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(w => w.length > 1);
+  return words.slice(0, 12).join(" ");
+}
+async function discogsList(params) {
+  const token = localStorage.getItem(TKEY);
+  if (!token) return [];
+  const u = new URL("https://api.discogs.com/database/search");
+  u.searchParams.set("token", token);
+  for (const k in params) u.searchParams.set(k, params[k]);
+  u.searchParams.set("per_page", "10");
+  const res = await fetch(u, { headers: { "Accept": "application/json" } });
+  if (!res.ok) return [];
+  const j = await res.json();
+  const all = j.results || [];
+  const vinyl = all.filter(r => (r.format || []).some(f => /Vinyl|LP|EP|"+"/i.test(f)));
+  return vinyl.concat(all.filter(r => vinyl.indexOf(r) < 0)).slice(0, 8);
+}
+async function ocrCandidates(q) {
+  const out = [];
+  if (localStorage.getItem(TKEY)) {
+    try {
+      const list = await discogsList({ q: q, type: "release" });
+      list.forEach(r => out.push(fromResult(r)));
+    } catch (e) {}
+  }
+  try {
+    const cc = { EUR: "fr", USD: "us", GBP: "gb", CHF: "ch", CAD: "ca" }[getCur()] || "fr";
+    const res2 = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=album&limit=8&country=" + cc, { headers: { "Accept": "application/json" } });
+    if (res2.ok) {
+      const j2 = await res2.json();
+      (j2.results || []).forEach(r => {
+        if (!r.artworkUrl100) return;
+        out.push({ artiste: r.artistName || "", titre: r.collectionName || "", annee: String(r.releaseDate || "").slice(0, 4), format: "33 tours", genre: r.primaryGenreName || "", cover: String(r.artworkUrl100).replace("100x100", "600x600") });
+      });
+    }
+  } catch (e) {}
+  const seen = new Set(), uniq = [];
+  for (const d of out) {
+    const k = ((d.artiste || "") + "|" + (d.titre || "")).toLowerCase().replace(/\s+/g, " ").trim();
+    if (!k || k === "|" || seen.has(k)) continue;
+    seen.add(k); uniq.push(d);
+  }
+  return uniq.slice(0, 8);
+}
+async function imgBits(src) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = src; });
+  const cv = document.createElement("canvas");
+  cv.width = 9; cv.height = 8;
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, 9, 8);
+  const px = ctx.getImageData(0, 0, 9, 8).data;
+  const g = [];
+  for (let i = 0; i < 72; i++) { const j = i * 4; g.push(.299 * px[j] + .587 * px[j + 1] + .114 * px[j + 2]); }
+  const bits = [];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(g[y * 9 + x] < g[y * 9 + x + 1] ? 1 : 0);
+  return bits;
+}
+async function ocrCover(kind) {
+  const p = kind === "w" ? "w" : "f";
+  const btn = document.getElementById(p + "_ocr");
+  const im = document.getElementById(p + "_img");
+  const cover = (im && im.style.display === "block" && im.src && im.src.startsWith("data:")) ? im.src : "";
+  if (!cover) { toast("Photographiez d'abord la pochette ci-dessus"); return; }
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = "Chargement du lecteur...";
+  try {
+    await ensureTesseract();
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = cover; });
+    const k = Math.max(1, 1000 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const FR = { "loading tesseract core": "Chargement du moteur", "initializing tesseract": "Initialisation", "loading language traineddata": "T\u00e9l\u00e9chargement des langues", "initializing api": "Pr\u00e9paration", "recognizing text": "Reconnaissance" };
+    const worker = await Tesseract.createWorker("eng+fra", 1, { logger: (m) => { if (m.status && FR[m.status]) btn.textContent = FR[m.status] + (m.progress != null ? " " + Math.round(m.progress * 100) + "%" : ""); } });
+    const out = await worker.recognize(cv);
+    await worker.terminate();
+    const q = ocrQuery((out.data || {}).text || "");
+    if (!q) { btn.disabled = false; btn.textContent = orig; toast("Aucun texte lisible sur la pochette, essayez une photo nette et de face"); return; }
+    btn.textContent = "Recherche de l'album...";
+    const list = await ocrCandidates(q);
+    btn.disabled = false; btn.textContent = orig;
+    if (!list.length) { toast("Aucun album trouv\u00e9 \u00e0 partir du texte de la pochette"); return; }
+    showOcrChoices(list, kind, q, cover);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = orig;
+    toast("Reconnaissance indisponible ; connexion n\u00e9cessaire \u00e0 la premi\u00e8re utilisation");
+  }
+}
+async function showOcrChoices(list, kind, q, cover) {
+  try {
+    const pb = await imgBits(cover);
+    const scored = [];
+    for (const c of list) {
+      if (!c.cover) continue;
+      try { const b = await imgBits(c.cover); let d = 0; for (let i = 0; i < 64; i++) if (pb[i] !== b[i]) d++; scored.push([d, c]); } catch (e) {}
+    }
+    const good = scored.filter(s => s[0] <= 24).sort((a, b) => a[0] - b[0]).map(s => s[1]);
+    if (good.length) list = good.concat(list.filter(c => good.indexOf(c) < 0));
+  } catch (e) {}
+  const sheet = document.getElementById("cropSheet");
+  sheet.innerHTML = `<h3>Album reconnu ?</h3>
+    <p class="hint">Texte lu sur la pochette : \u00ab ${esc(q)} \u00bb.<br>S\u00e9lectionnez l'album correspondant :</p>
+    ${list.map((c, i) => `<button class="ocrItem" data-i="${i}">${c.cover ? `<img src="${esc(c.cover)}" alt="">` : `<span class="ocrNo"></span>`}<span class="ocrT"><b>${esc(c.artiste || "Artiste inconnu")}</b><small>${esc(c.titre)}${c.annee ? " \u00b7 " + esc(c.annee) : ""}</small></span></button>`).join("")}
+    <div class="row"><button class="btn sec" onclick="closeOcr()">Aucun ne correspond</button></div>`;
+  list.forEach((c, i) => { sheet.querySelector('.ocrItem[data-i="' + i + '"]').onclick = () => { closeOcr(); applyOcrChoice(c, kind); }; });
+  document.getElementById("cropModal").classList.add("open");
+}
+function closeOcr() {
+  document.getElementById("cropModal").classList.remove("open");
+  document.getElementById("cropSheet").innerHTML = "";
+}
+function applyOcrChoice(c, kind) {
+  const p = kind === "w" ? "w" : "f";
+  let n = 0;
+  const setIf = (id, v) => { const el = document.getElementById(id); if (v && !String(el.value).trim()) { el.value = v; n++; } };
+  setIf(p + "_ar", c.artiste);
+  setIf(p + "_ti", c.titre);
+  setIf(p + "_an", c.annee);
+  setIf(p + "_ge", c.genre);
+  const fo = document.getElementById(p + "_fo");
+  if (c.format && fo.value === "Autre") { fo.value = c.format; n++; }
+  toast("Pochette reli\u00e9e \u00e0 l'album : " + (c.artiste || "?") + " - " + (c.titre || "?") + (n ? " \u00b7 " + n + " champ(s) compl\u00e9t\u00e9(s)" : ""));
 }
 
 /* ---------- Liste des titres d'un album ---------- */
@@ -1184,6 +1332,7 @@ function openForm(rec = {}) {
     <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
     <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
     <input type="file" id="f_photo" accept="image/*" style="display:none;margin-bottom:10px">
+    <button class="btn sec sm" id="f_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
     <label>Code-barres</label>
     <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
     <button class="btn sec sm" id="f_scan" style="flex:0 0 auto">Scanner</button>
@@ -1214,6 +1363,7 @@ function openForm(rec = {}) {
     </details>
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
   document.getElementById("f_scan").onclick = () => startScan("collection");
+  document.getElementById("f_ocr").onclick = () => ocrCover("c");
   document.getElementById("f_dg").onclick = async () => {
     const bc = document.getElementById("f_bc").value.trim();
     const ar = document.getElementById("f_ar").value.trim();
