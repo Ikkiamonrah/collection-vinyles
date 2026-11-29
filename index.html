@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.36</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.37</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.36";
+const APPV = "1.0.37";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -255,9 +255,9 @@ function renderList() {
   const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || "USD";
   const pricedTop = priced.filter(r => (r.prix_cur || "USD") === curTop);
   const valSum = pricedTop.reduce((s,r)=>s+r.prix_val, 0);
-  if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2})} ${curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2})} ${curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
+  if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${CURS[curTop]||curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
   insBody += `<button class="btn sec sm" id="valBtn" style="width:100%;margin-top:10px" onclick="estimateCollection()">Estimer la valeur de la collection (Discogs)</button>`;
-  let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${curTop}</b>Valeur</div>`:""}</div>
+  let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${CURS[curTop]||curTop}</b>Valeur</div>`:""}</div>
   <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
@@ -361,6 +361,32 @@ function filterList(v){ renderList(); document.getElementById("q").value = v; }
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
 
 /* ---------- Surprise et prix Discogs ---------- */
+const CURS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF", CAD: "CAD" };
+const getCur = () => localStorage.getItem("currency") || "EUR";
+async function convert(amount, from) {
+  const to = getCur();
+  if (amount == null || from === to || !from) return { val: amount, cur: to };
+  let cache = null;
+  try { cache = JSON.parse(localStorage.getItem("fx_cache_v1") || "null"); } catch(e) {}
+  const today = new Date().toISOString().slice(0,10);
+  if (!cache || cache.date !== today || !cache.rates[from]) {
+    try {
+      const res = await fetch("https://api.frankfurter.app/latest?from=" + from + "&to=" + to, { headers: { "Accept": "application/json" } });
+      if (res.ok) {
+        const j = await res.json();
+        const rate = j.rates && j.rates[to];
+        if (rate) {
+          cache = { date: today, rates: Object.assign({}, cache && cache.rates ? cache.rates : {}, {}) };
+          cache.rates[from] = rate;
+          localStorage.setItem("fx_cache_v1", JSON.stringify(cache));
+        }
+      }
+    } catch(e) {}
+  }
+  const rate = cache && cache.rates && cache.rates[from];
+  if (rate) return { val: amount * rate, cur: to };
+  return { val: amount, cur: from };
+}
 function surprise() {
   const pool = lastList.length ? lastList : records;
   if (!pool.length) { toast("Aucun vinyle à tirer au sort"); return; }
@@ -376,24 +402,26 @@ async function wishPrice(i) {
   try {
     const r = await discogsSearch({ q: [w.artiste, w.titre].filter(Boolean).join(" "), type: "release" });
     if (!r || !r.id) { toast("Référence Discogs introuvable"); return; }
-    let txt = "";
+    let val = null, srcCur = "", fallback = false, nbs = "";
     try {
       const res = await fetch("https://api.discogs.com/marketplace/price-suggestions/" + r.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
       if (res.ok) {
         const s = await res.json();
         const kk = ["Very Good Plus (VG+)", "Very Good (VG)", "Near Mint (NM)"].find(x => s[x] && s[x].value != null) || Object.keys(s)[0];
-        if (kk && s[kk] && s[kk].value != null) txt = s[kk].value.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (s[kk].currency || "");
+        if (kk && s[kk] && s[kk].value != null) { val = s[kk].value; srcCur = s[kk].currency || "USD"; }
       }
     } catch(e) {}
-    if (!txt) {
+    if (val == null) {
       const res2 = await fetch("https://api.discogs.com/releases/" + r.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
       if (res2.ok) {
         const j = await res2.json();
-        if (j.lowest_price != null) txt = "dès " + j.lowest_price + " $";
-        if (j.num_for_sale != null) txt += (txt ? " · " : "") + j.num_for_sale + " en vente";
+        if (j.lowest_price != null) { val = j.lowest_price; srcCur = "USD"; fallback = true; }
+        if (j.num_for_sale != null) nbs = j.num_for_sale + " en vente";
       }
     }
-    if (!txt) { toast("Prix indisponible pour cette référence"); return; }
+    if (val == null) { toast("Prix indisponible pour cette référence"); return; }
+    const conv = await convert(val, srcCur);
+    const txt = (fallback ? "dès " : "") + conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur) + (nbs ? " · " + nbs : "");
     wishes[i] = Object.assign({}, w, { prix: txt, prix_date: new Date().toISOString().slice(0,10) });
     saveWl(); renderWish();
     toast("Prix Discogs : " + txt);
@@ -426,7 +454,7 @@ async function estimateCollection() {
             const res2 = await fetch("https://api.discogs.com/releases/" + d.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
             if (res2.ok) { const j = await res2.json(); if (j.lowest_price != null) { val = j.lowest_price; cur = "USD"; } }
           }
-          if (val != null) { records[idx].prix = val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + cur; records[idx].prix_val = val; records[idx].prix_cur = cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
+          if (val != null) { const conv = await convert(val, cur); records[idx].prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); records[idx].prix_val = conv.val; records[idx].prix_cur = conv.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
         }
       } catch(e) {}
       await new Promise(rs => setTimeout(rs, 2000));
@@ -1222,6 +1250,15 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
     <button class="btn sec sm" id="s_test">Tester</button></div>
     <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
+    <label>Devise des prix</label>
+    <select id="s_cur">
+      <option value="EUR"${getCur()==="EUR"?" selected":""}>Euro (€)</option>
+      <option value="USD"${getCur()==="USD"?" selected":""}>Dollar US ($)</option>
+      <option value="GBP"${getCur()==="GBP"?" selected":""}>Livre sterling (£)</option>
+      <option value="CHF"${getCur()==="CHF"?" selected":""}>Franc suisse (CHF)</option>
+      <option value="CAD"${getCur()==="CAD"?" selected":""}>Dollar canadien (CAD)</option>
+    </select>
+    <p class="hint">Les prochains prix estimés seront affichés dans cette devise, convertis au taux du jour. Les estimations déjà enregistrées conservent leur devise d'origine.</p>
     <label>Sauvegarde de la collection</label>
     <div class="row">
       <button class="btn sec sm" id="s_export">Exporter (JSON)</button>
@@ -1275,6 +1312,7 @@ document.getElementById("btnSet").onclick = () => {
     dl(blob, "sauvegarde_vinyles_" + new Date().toISOString().slice(0,10) + ".json");
     toast("Sauvegarde téléchargée");
   };
+  document.getElementById("s_cur").onchange = (ev) => { localStorage.setItem("currency", ev.target.value); toast("Devise des prix : " + (CURS[ev.target.value] || ev.target.value)); };
   document.getElementById("s_import").onclick = () => document.getElementById("s_file").click();
   document.getElementById("s_csv").onclick = () => exportCsv();
   document.getElementById("s_xlsx").onclick = () => exportXlsx();
