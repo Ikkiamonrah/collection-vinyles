@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.40</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.41</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.40";
+const APPV = "1.0.41";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1522,6 +1522,9 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
   }).catch(()=>{});
 }
+let wlCleaned = false;
+wishes.forEach(w => { if (w.prix) { const c2 = w.prix.replace(/\s*·\s*\d+\s*en\s*vente\s*$/, ""); if (c2 !== w.prix) { w.prix = c2; wlCleaned = true; } } });
+if (wlCleaned) saveWl();
 renderList();
 </script>
 </body>
