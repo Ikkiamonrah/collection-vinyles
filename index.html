@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.35</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.36</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.35";
+const APPV = "1.0.36";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -250,7 +250,14 @@ function renderList() {
   if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map((k,i)=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,decKeys.length-1))};width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
   if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map((g,i)=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,genKeys.length-1))};width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
   if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
-  let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div></div>
+  const priced = records.filter(r => r.prix_val != null);
+  const curCnt = {}; priced.forEach(r => { const c = r.prix_cur || "USD"; curCnt[c] = (curCnt[c]||0) + 1; });
+  const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || "USD";
+  const pricedTop = priced.filter(r => (r.prix_cur || "USD") === curTop);
+  const valSum = pricedTop.reduce((s,r)=>s+r.prix_val, 0);
+  if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2})} ${curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2})} ${curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
+  insBody += `<button class="btn sec sm" id="valBtn" style="width:100%;margin-top:10px" onclick="estimateCollection()">Estimer la valeur de la collection (Discogs)</button>`;
+  let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${curTop}</b>Valeur</div>`:""}</div>
   <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
@@ -339,8 +346,10 @@ function renderList() {
           ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
           ${r.defaut?`<span class="tag def">${esc(r.defaut)}</span>`:""}
           ${r.prete?`<span class="tag def">Prêté à ${esc(r.prete)}</span>`:""}
+          ${r.prix?`<span class="tag def">≈ ${esc(r.prix)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+          <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a> <a class="tag" target="_blank" rel="noopener" href="https://open.spotify.com/search/${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Spotify</a> <a class="tag" target="_blank" rel="noopener" href="https://www.deezer.com/search/${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Deezer</a></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
@@ -389,6 +398,43 @@ async function wishPrice(i) {
     saveWl(); renderWish();
     toast("Prix Discogs : " + txt);
   } catch(e) { toast("Recherche de prix indisponible"); }
+}
+async function estimateCollection() {
+  const token = localStorage.getItem(TKEY);
+  if (!token) { toast("Configurez votre jeton Discogs dans Réglages"); return; }
+  const btn = document.getElementById("valBtn");
+  if (btn) btn.disabled = true;
+  let done = 0, got = 0;
+  try {
+    for (let idx = 0; idx < records.length; idx++) {
+      const r = records[idx];
+      if (!r.artiste && !r.titre) continue;
+      if (btn) btn.textContent = "Estimation " + (++done) + "/" + records.length + "...";
+      try {
+        const d = await discogsSearch({ q: [r.artiste, r.titre].filter(Boolean).join(" "), type: "release" });
+        if (d && d.id) {
+          let val = null, cur = "";
+          try {
+            const res = await fetch("https://api.discogs.com/marketplace/price-suggestions/" + d.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
+            if (res.ok) {
+              const s = await res.json();
+              const kk = ["Very Good Plus (VG+)", "Very Good (VG)", "Near Mint (NM)"].find(x => s[x] && s[x].value != null) || Object.keys(s)[0];
+              if (kk && s[kk] && s[kk].value != null) { val = s[kk].value; cur = s[kk].currency || ""; }
+            }
+          } catch(e) {}
+          if (val == null) {
+            const res2 = await fetch("https://api.discogs.com/releases/" + d.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
+            if (res2.ok) { const j = await res2.json(); if (j.lowest_price != null) { val = j.lowest_price; cur = "USD"; } }
+          }
+          if (val != null) { records[idx].prix = val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + cur; records[idx].prix_val = val; records[idx].prix_cur = cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
+        }
+      } catch(e) {}
+      await new Promise(rs => setTimeout(rs, 2000));
+    }
+  } finally {
+    save(); renderList();
+    toast(got ? "Valeur estimée pour " + got + " vinyle(s) sur " + records.length : "Aucun prix trouvé ; vérifiez le jeton Discogs");
+  }
 }
 
 /* ---------- Partage de la wishlist ---------- */
@@ -1122,8 +1168,14 @@ function openForm(rec = {}) {
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
       prete:document.getElementById("f_pr_on").checked ? document.getElementById("f_pr").value.trim() : "",
       defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
-      cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10) };
+      cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10),
+      prix: r.prix||"", prix_val: r.prix_val!=null?r.prix_val:null, prix_cur: r.prix_cur||"", prix_date: r.prix_date||"" };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
+    if (i === null && rec2.artiste && rec2.titre) {
+      const dk = rec2.artiste.toLowerCase() + "||" + rec2.titre.toLowerCase();
+      const dup = records.findIndex(x => ((x.artiste||"") + "||" + (x.titre||"")).toLowerCase() === dk);
+      if (dup !== -1 && confirm("« " + rec2.artiste + " - " + rec2.titre + " » figure déjà dans votre collection. Consulter la fiche existante ?")) { openForm({ idx: dup }); return; }
+    }
     if (rec2.barcode && rec2.cover) {
       bcCache[rec2.barcode] = { artiste: rec2.artiste, titre: rec2.titre, annee: rec2.annee,
         format: rec2.format, genre: rec2.genre, cover: rec2.cover };
@@ -1183,6 +1235,10 @@ document.getElementById("btnSet").onclick = () => {
       <button class="btn sec sm" id="s_xlsx">Exporter (.xlsx)</button>
     </div>
     <p class="hint">Le CSV s'ouvre dans Excel, Numbers ou LibreOffice ; le .xlsx est un classeur Excel prêt à l'emploi. Les fichiers sont enregistrés dans les téléchargements de l'appareil.</p>
+    <label>Import de collection (CSV)</label>
+    <div class="row"><button class="btn sec sm" id="s_csvimp">Importer un fichier CSV</button></div>
+    <input type="file" id="s_csvfile" accept=".csv,text/csv" style="display:none">
+    <p class="hint">Prend en charge l'export CSV de l'application ou une liste type Discogs (colonnes Artiste, Titre, Année...). Les vinyles du fichier sont ajoutés à la collection actuelle après confirmation.</p>
     <label>Thème de l'interface</label>
     <div class="viewbar" id="themeBar">
       <button data-t="dark" class="${themeMode==="dark"?"act":""}">Sombre</button>
@@ -1222,6 +1278,25 @@ document.getElementById("btnSet").onclick = () => {
   document.getElementById("s_import").onclick = () => document.getElementById("s_file").click();
   document.getElementById("s_csv").onclick = () => exportCsv();
   document.getElementById("s_xlsx").onclick = () => exportXlsx();
+  document.getElementById("s_csvimp").onclick = () => document.getElementById("s_csvfile").click();
+  document.getElementById("s_csvfile").onchange = (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const imp = csvToRecords(String(rd.result).replace(/^\ufeff/, ""));
+        if (!imp) { toast("Fichier CSV illisible ou colonnes non reconnues (attendues : Artiste, Titre)"); ev.target.value = ""; return; }
+        if (!imp.length) { toast("Aucune ligne exploitable dans le fichier"); ev.target.value = ""; return; }
+        if (!confirm("Ajouter " + imp.length + " vinyle(s) du fichier à la collection actuelle (" + records.length + ") ?")) { ev.target.value = ""; return; }
+        for (const x of imp) records.push(x);
+        save(); closeModal(); setView("liste");
+        toast(imp.length + " vinyle(s) importé(s), collection : " + records.length);
+      } catch(err) { toast("Lecture du fichier impossible"); }
+      ev.target.value = "";
+    };
+    rd.readAsText(f);
+  };
   document.getElementById("s_file").onchange = (ev) => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
@@ -1232,7 +1307,7 @@ document.getElementById("btnSet").onclick = () => {
         const list = Array.isArray(j) ? j : (Array.isArray(j.records) ? j.records : null);
         if (!list) { toast("Fichier de sauvegarde invalide"); ev.target.value = ""; return; }
         if (!confirm("Remplacer la collection actuelle (" + records.length + " vinyles, " + wishes.length + " souhaits) par celle du fichier (" + list.length + " vinyles" + (Array.isArray(j.wishes) ? ", " + j.wishes.length + " souhaits" : "") + ") ?")) { ev.target.value = ""; return; }
-        records = list.map(r => ({ barcode: r.barcode||"", artiste: r.artiste||"", titre: r.titre||"", annee: r.annee||"", format: r.format||"", etat: r.etat||"", genre: r.genre||"", notes: r.notes||"", defaut: r.defaut||"", cover: r.cover||"", ajoute: r.ajoute||"" }));
+        records = list.map(r => ({ barcode: r.barcode||"", artiste: r.artiste||"", titre: r.titre||"", annee: r.annee||"", format: r.format||"", etat: r.etat||"", genre: r.genre||"", notes: r.notes||"", defaut: r.defaut||"", cover: r.cover||"", ajoute: r.ajoute||"", prete: r.prete||"", titres: Array.isArray(r.titres)?r.titres:[], prix: r.prix||"", prix_val: r.prix_val!=null?r.prix_val:null, prix_cur: r.prix_cur||"", prix_date: r.prix_date||"" }));
         if (Array.isArray(j.wishes)) { wishes = j.wishes; saveWl(); }
         if (j.bc_cache && typeof j.bc_cache === "object") { bcCache = j.bc_cache; saveCache(); }
         save(); closeModal(); setView("liste"); toast("Collection restaurée : " + records.length + " vinyles");
@@ -1253,6 +1328,47 @@ document.getElementById("btnSet").onclick = () => {
 /* ---------- Exports ---------- */
 const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Défauts","Genre","Notes","Pochette","Ajouté le"];
 const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.defaut,r.genre,r.notes,r.cover,r.ajoute];
+
+/* --- Import CSV --- */
+const normH = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+function parseCsv(text, sep) {
+  const rows = [[]]; let cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { rows[rows.length-1].push(cell); cell = ""; }
+    else if (c === "\n") { rows[rows.length-1].push(cell); cell = ""; rows.push([]); }
+    else if (c !== "\r") cell += c;
+  }
+  rows[rows.length-1].push(cell);
+  return rows;
+}
+function csvToRecords(text) {
+  const first = (text.split("\n")[0] || "");
+  const seps = [[";", (first.match(/;/g)||[]).length], [",", (first.match(/,/g)||[]).length], ["\t", (first.match(/\t/g)||[]).length]].sort((a,b)=>b[1]-a[1]);
+  if (!seps[0][1]) return null;
+  const rows = parseCsv(text, seps[0][0]).filter(row => row.some(c => String(c).trim()));
+  if (rows.length < 2) return null;
+  const heads = rows[0].map(normH);
+  const col = names => heads.findIndex(hd => names.includes(hd));
+  const cA = col(["artiste","artist"]), cT = col(["titre","title"]);
+  if (cA === -1 && cT === -1) return null;
+  const cAn = col(["annee","released","year"]), cF = col(["format"]), cE = col(["etat","condition"]), cG = col(["genre","genres","style"]), cNo = col(["notes","note"]), cB = col(["codebarres","barcode"]), cDe = col(["defauts","defaut"]), cCov = col(["pochette","cover","coverurl"]);
+  const g = (row, k) => (k === -1 ? "" : String(row[k]||"").trim());
+  const out = [];
+  rows.slice(1).forEach(row => {
+    const artiste = g(row,cA), titre = g(row,cT);
+    if (!artiste && !titre) return;
+    let format = g(row,cF);
+    if (/78/.test(format)) format = "78 tours";
+    else if (/LP|33/.test(format)) format = "33 tours";
+    else if (/7"|EP|45/.test(format)) format = "45 tours";
+    const cover = g(row,cCov);
+    out.push({ barcode: g(row,cB), artiste, titre, annee: (g(row,cAn).match(/\d{4}/)||[""])[0], format, etat: g(row,cE), genre: g(row,cG), notes: g(row,cNo), defaut: g(row,cDe), cover: cover.startsWith("data:") ? cover : "", prete: "", titres: [], ajoute: new Date().toISOString().slice(0,10) });
+  });
+  return out;
+}
 
 function exportCsv() {
   const rows = records.map(r => rowOf(r).map(v=>'"'+String(v||"").replace(/"/g,'""')+'"').join(";"));
