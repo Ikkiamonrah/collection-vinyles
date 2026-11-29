@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.58</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.59</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.58";
+const APPV = "1.0.59";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1847,8 +1847,10 @@ async function suggestPool() {
   records.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 3; });
   wishes.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 2; });
   const seeds = Object.keys(artW).sort((a,b) => artW[b] - artW[a]).slice(0, 10).map(l => { const o = records.concat(wishes).find(x => String(x.artiste||"").trim().toLowerCase() === l); return o ? String(o.artiste||"").trim() : l; });
+  const EXO = /\b(RE|RM|REISSUE|R[E\u00c9]EDITION|REMASTER(?:ED)?|LTD|LIMITED|PROMO|TEST PRESS(?:ING)?|PICTURE DISC|COLORED|COLOURED|180 ?G(?:RAM)?|BOX ?SET|NUMBERED|UNOFFICIAL|WHITE LABEL|CLUB EDITION|RECORD STORE DAY|RSD|JAPANESE?|SHM|SACD|ANNIVERSARY|DELUXE|EXPANDED|SPECIAL EDITION|BONUS|MFSL|MOFI|HALF[- ]SPEED)\b/i;
+  const suggClean = t => { const s = String(t||""); const m = s.match(/\s*\(([^()]*)\)\s*$/); if (m && /\b(LP|ALBUM|EP|SINGLE|VINYL|12"|7"|10"|33|45|78|RE|RM|LTD|REISSUE|REMASTER)\b/i.test(m[1])) return s.slice(0, m.index).trim(); return s.trim(); };
   const cands = [], seen = new Set();
-  const addC = (s, sc) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; const k = ((s.artiste||"") + "|" + (s.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push({ artiste: s.artiste, titre: s.titre, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
+  const addC = (s, sc) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; if (EXO.test(String(s.titre||""))) return; const t = suggClean(s.titre); if (!t) return; const k = ((s.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push({ artiste: s.artiste, titre: t, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
   const gscore = g => { let n = 0; String(g||"").split(",").map(x => x.trim()).filter(Boolean).forEach(x => { n += lcg[x] || lcg[x.toLowerCase()] || 0; }); return Math.min(9, n); };
   if (localStorage.getItem(TKEY)) {
     for (const a of seeds) {
