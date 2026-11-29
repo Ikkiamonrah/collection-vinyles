@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.53</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.54</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.53";
+const APPV = "1.0.54";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -298,6 +298,7 @@ function renderList() {
       <option value="artiste"${listSort==="artiste"?" selected":""}>Tri : Artiste</option>
       <option value="annee"${listSort==="annee"?" selected":""}>Tri : Année</option>
       <option value="format"${listSort==="format"?" selected":""}>Tri : Format</option>
+      <option value="prix"${listSort==="prix"?" selected":""}>Tri : Prix</option>
     </select>
     <select onchange="setFmtFilter(this.value)" aria-label="Filtre format">
       <option value=""${fmtFilter===""?" selected":""}>Format : tous</option>
@@ -330,6 +331,7 @@ function listBodyHtml(prevQ) {
   else if (listSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (listSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (listSort === "prix") list.sort((a,b) => ((typeof a.prix_val === "number" ? a.prix_val : Infinity) - (typeof b.prix_val === "number" ? b.prix_val : Infinity)));
   const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun vinyle ne correspond à la recherche ou aux filtres.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   if (!list.length) return emptyHtml;
   let h = "";
@@ -563,6 +565,7 @@ function renderWish() {
       <option value="artiste"${wishSort==="artiste"?" selected":""}>Tri : Artiste</option>
       <option value="annee"${wishSort==="annee"?" selected":""}>Tri : Année</option>
       <option value="format"${wishSort==="format"?" selected":""}>Tri : Format</option>
+      <option value="prix"${wishSort==="prix"?" selected":""}>Tri : Prix</option>
     </select>
     <select onchange="setWishFmtFilter(this.value)" aria-label="Filtre format des souhaits">
       <option value=""${wishFmtFilter===""?" selected":""}>Format : tous</option>
@@ -579,6 +582,7 @@ function wishBodyHtml(prevQ) {
   else if (wishSort === "artiste") list.sort((a,b) => String(a.artiste||"").localeCompare(String(b.artiste||""), "fr") || String(a.titre||"").localeCompare(String(b.titre||""), "fr"));
   else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.annee)||9999) - (parseInt(b.annee)||9999)) || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
   else if (wishSort === "format") list.sort((a,b) => String(a.format||"").localeCompare(String(b.format||""), "fr") || String(a.artiste||"").localeCompare(String(b.artiste||""), "fr"));
+  else if (wishSort === "prix") list.sort((a,b) => { const va = parseFloat(String(a.prix||"").replace(",", ".")), vb = parseFloat(String(b.prix||"").replace(",", ".")); return (isNaN(va) ? Infinity : va) - (isNaN(vb) ? Infinity : vb); });
   let h = "";
   if (!list.length) {
     return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><br>${wishes.length?"Aucun souhait ne correspond à la recherche ou aux filtres.":"Aucun souhait pour l'instant.<br>Utilisez l'onglet Ajouter pour créer un souhait."}</div>`;
@@ -746,6 +750,7 @@ function openWishForm(i, pre) {
       if (d.genre) document.getElementById("w_ge").value = d.genre;
       if (d.cover) { wCover = d.cover; const im = document.getElementById("w_img"); im.src = d.cover; im.style.display = "block"; }
       toast("Souhait complété depuis Discogs");
+      await barcodeFromRelease(r2.id, "w");
     } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
   };
   const renderWTitres = () => {
@@ -775,7 +780,7 @@ function openWishForm(i, pre) {
       const px = parseFloat(pxRaw);
       if (!isNaN(px) && px > 0) {
         pxDate = new Date().toISOString().slice(0,10);
-        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[getCur()] || getCur());
+        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[getCur()] || getCur()) + " · manuel";
       } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
     }
     const rec = { barcode:document.getElementById("w_bc").value.trim(), artiste:document.getElementById("w_ar").value.trim(), titre:document.getElementById("w_ti").value.trim(),
@@ -790,6 +795,26 @@ function openWishForm(i, pre) {
 }
 
 /* ---------- Discogs ---------- */
+async function barcodeFromRelease(rid, p) {
+  if (!rid || !localStorage.getItem(TKEY)) return;
+  try {
+    const el = document.getElementById(p + "_bc");
+    if (!el || el.value.trim()) return;
+    const res = await fetch("https://api.discogs.com/releases/" + rid, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + localStorage.getItem(TKEY) } });
+    if (!res.ok) return;
+    const j = await res.json();
+    const bid = (j.identifiers || []).find(x => x.type === "Barcode" && x.value) || (j.identifiers || []).find(x => x.value);
+    if (bid) { el.value = String(bid.value).replace(/\s+/g, ""); toast("Code-barres renseigné automatiquement"); }
+  } catch(e) {}
+}
+async function barcodeLookup(p) {
+  if (!localStorage.getItem(TKEY)) return;
+  const el = document.getElementById(p + "_bc");
+  const ar = (document.getElementById(p + "_ar") || {}).value || "";
+  const ti = (document.getElementById(p + "_ti") || {}).value || "";
+  if (!el || el.value.trim() || (!ar.trim() && !ti.trim())) return;
+  try { const r = await discogsSearch({ q: [ar, ti].filter(x => x.trim()).join(" "), type: "release" }); if (r && r.id) await barcodeFromRelease(r.id, p); } catch(e) {}
+}
 async function discogsSearch(params) {
   const token = localStorage.getItem(TKEY);
   if (!token) { toast("Configurez votre jeton Discogs dans Réglages"); return null; }
@@ -911,9 +936,10 @@ function ensureTesseract() {
   });
   return ocrLoader;
 }
+const OCR_STOP = new Set(["stereo", "st\u00e9r\u00e9o", "mono", "side", "vinyl", "vinyle", "vinyles", "record", "records", "album", "albums", "disque", "disques", "compact", "disc", "discs", "rpm", "volume", "distributor", "distributed", "manufactured", "printed", "copyright", "rights", "reserved", "edition", "\u00e9dition", "catalogue", "reference", "r\u00e9f\u00e9rence", "presents", "path\u00e9", "emi", "wea", "cbs", "polydor", "philips", "decca", "universal", "sony", "bmg", "harvest"]);
 function ocrQuery(text) {
-  const words = (text || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(w => w.length > 1);
-  return words.slice(0, 12).join(" ");
+  const words = (text || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(w => w.length > 1 && !OCR_STOP.has(w.toLowerCase()));
+  return words.slice(0, 10).join(" ");
 }
 async function discogsList(params) {
   const token = localStorage.getItem(TKEY);
@@ -971,6 +997,21 @@ async function imgBits(src) {
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(g[y * 9 + x] < g[y * 9 + x + 1] ? 1 : 0);
   return bits;
 }
+function ocrPrep(img) {
+  const k = Math.max(1, 1000 / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height);
+  const px = d.data;
+  let mn = 255, mx = 0;
+  for (let i = 0; i < px.length; i += 4) { const g = .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2]; if (g < mn) mn = g; else if (g > mx) mx = g; }
+  const rng = Math.max(1, mx - mn);
+  for (let i = 0; i < px.length; i += 4) { const g = Math.round(255 * (.299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2] - mn) / rng); px[i] = px[i + 1] = px[i + 2] = g; }
+  ctx.putImageData(d, 0, 0);
+  return cv;
+}
 async function ocrCover(kind) {
   const p = kind === "w" ? "w" : "f";
   const btn = document.getElementById(p + "_ocr");
@@ -983,10 +1024,7 @@ async function ocrCover(kind) {
     await ensureTesseract();
     const img = new Image();
     await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = cover; });
-    const k = Math.max(1, 1000 / Math.max(img.width, img.height));
-    const cv = document.createElement("canvas");
-    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
-    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const cv = ocrPrep(img);
     const FR = { "loading tesseract core": "Chargement du moteur", "initializing tesseract": "Initialisation", "loading language traineddata": "T\u00e9l\u00e9chargement des langues", "initializing api": "Pr\u00e9paration", "recognizing text": "Reconnaissance" };
     const worker = await Tesseract.createWorker("eng+fra", 1, { logger: (m) => { if (m.status && FR[m.status]) btn.textContent = FR[m.status] + (m.progress != null ? " " + Math.round(m.progress * 100) + "%" : ""); } });
     const out = await worker.recognize(cv);
@@ -994,7 +1032,8 @@ async function ocrCover(kind) {
     const q = ocrQuery((out.data || {}).text || "");
     if (!q) { btn.disabled = false; btn.textContent = orig; toast("Aucun texte lisible sur la pochette, essayez une photo nette et de face"); return; }
     btn.textContent = "Recherche de l'album...";
-    const list = await ocrCandidates(q);
+    let list = await ocrCandidates(q);
+    if (!list.length) { const q2 = q.split(" ").slice(0, 5).join(" "); if (q2 && q2 !== q) list = await ocrCandidates(q2); }
     btn.disabled = false; btn.textContent = orig;
     if (!list.length) { toast("Aucun album trouv\u00e9 \u00e0 partir du texte de la pochette"); return; }
     showOcrChoices(list, kind, q, cover);
@@ -1037,6 +1076,7 @@ function applyOcrChoice(c, kind) {
   const fo = document.getElementById(p + "_fo");
   if (c.format && fo.value === "Autre") { fo.value = c.format; n++; }
   toast("Pochette reli\u00e9e \u00e0 l'album : " + (c.artiste || "?") + " - " + (c.titre || "?") + (n ? " \u00b7 " + n + " champ(s) compl\u00e9t\u00e9(s)" : ""));
+  barcodeLookup(p);
 }
 
 /* ---------- Liste des titres d'un album ---------- */
@@ -1411,6 +1451,7 @@ function openForm(rec = {}) {
       if (d.genre) document.getElementById("f_ge").value = d.genre;
       if (d.cover) { formCover = d.cover; const img = document.getElementById("f_img"); img.src = d.cover; img.style.display = "block"; }
       toast("Fiche complétée depuis Discogs");
+      await barcodeFromRelease(r2.id, "f");
     } catch(e) { btn.disabled = false; btn.textContent = "Discogs"; toast("Recherche Discogs indisponible"); }
   };
   document.getElementById("f_photo").onchange = (e) => {
@@ -1468,7 +1509,7 @@ function openForm(rec = {}) {
       const px = parseFloat(pxRaw);
       if (!isNaN(px) && px > 0) {
         pxVal = px; pxCur = getCur(); pxDate = new Date().toISOString().slice(0,10);
-        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[pxCur] || pxCur);
+        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[pxCur] || pxCur) + " · manuel";
       } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
     }
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
