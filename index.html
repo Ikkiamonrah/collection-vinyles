@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.64</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.65</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.64";
+const APPV = "1.0.65";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1998,7 +1998,7 @@ function suggAdd(i) {
   renderSuggest();
 }
 async function suggestPool() {
-  const VA = /^(various( artists)?|v\.?a\.?|v\/a|divers|artistes vari\u00e9s)$/i;
+  const VA = /^(various( artists)?|v\.?a\.?|v\/a|divers|artistes vari\u00e9s|multi-interpr\u00e8tes?|interpr\u00e8tes vari\u00e9s)$/i;
   const normK = s => { let t = String(s||"").toLowerCase(); for (let i = 0; i < 3; i++) t = t.replace(/\s*\([^()]*\)\s*$/, "").replace(/\s*\[[^\[\]]*\]\s*$/, ""); return t.replace(/[^a-z0-9\u00e0-\u00ff]+/g, ""); };
   const known = new Set(), knownB = new Set();
   records.concat(wishes).forEach(x => { const k = ((x.artiste||"") + "|" + (x.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (k && k !== "|") known.add(k); const b = normK(x.artiste) + "|" + normK(x.titre); if (b && b !== "|") knownB.add(b); });
@@ -2024,6 +2024,31 @@ async function suggestPool() {
   if (suggPool.length && Date.now() - suggPoolDate < 86400000) {
     const avail = suggPool.filter(c => candOk(c) && !suggShown.has(shownK(c)));
     if (avail.length >= 5) { const picks = suggPick(avail); picks.forEach(p => suggShown.add(shownK(p))); return picks; }
+  }
+  const cc = { EUR: "fr", USD: "us", GBP: "gb", CHF: "ch", CAD: "ca" }[getCur()] || "fr";
+  const IGR = { "rock": 21, "pop": 14, "pop/rock": 21, "alternative": 20, "blues": 2, "classical": 5, "classique": 5, "musique classique": 5, "country": 6, "dance": 7, "electronic": 7, "electronique": 7, "\u00e9lectronique": 7, "electro": 7, "folk": 10, "funk / soul": 15, "funk": 15, "soul": 15, "r&b/soul": 15, "hip hop": 18, "hip-hop": 18, "rap": 18, "jazz": 11, "reggae": 24, "chanson": 34, "chanson francaise": 34, "chanson fran\u00e7aise": 34, "vari\u00e9t\u00e9": 34, "variete": 34, "vari\u00e9t\u00e9 fran\u00e7aise": 34, "stage & screen": 16, "bande originale": 16, "bandes originales": 16, "musique de film": 16, "soundtrack": 16, "new age": 13, "easy listening": 25, "metal": 21, "punk": 21, "world": 12, "musiques du monde": 12, "musique du monde": 12, "latin": 12 };
+  const IGU = { "rock": 21, "pop": 14, "alternative": 20, "blues": 2, "classical": 5, "country": 6, "electronic": 7, "dance": 17, "folk": 10, "funk / soul": 15, "funk": 15, "soul": 15, "r&b/soul": 15, "hip hop": 18, "hip-hop": 18, "rap": 18, "jazz": 11, "reggae": 24, "soundtrack": 16, "new age": 13, "easy listening": 25, "metal": 21, "punk": 20 };
+  const IG = (cc === "fr" || cc === "ch") ? IGR : IGU;
+  for (const g of genres) {
+    if (cands.length >= 60) break;
+    const gid = IG[String(g || "").toLowerCase().trim()];
+    if (!gid) continue;
+    try {
+      const res = await fetch("https://itunes.apple.com/" + cc + "/rss/topalbums/limit=25/genre=" + gid + "/json", { headers: { "Accept": "application/json" } });
+      if (res.ok) {
+        const j = await res.json();
+        const ent = j.feed && j.feed.entry ? (Array.isArray(j.feed.entry) ? j.feed.entry : [j.feed.entry]) : [];
+        ent.forEach(e => {
+          const t = (e["im:name"] || {}).label || "";
+          const a = (e["im:artist"] || {}).label || "";
+          if (!t || !a || /\b(SINGLE|EP)\b/i.test(t)) return;
+          const imgs = e["im:image"] || [];
+          const cov = imgs.length ? String(imgs[imgs.length - 1].label || "").replace(/\d+x\d+bb/, "600x600bb") : "";
+          addC({ artiste: a, titre: t, annee: String((e["im:releaseDate"] || {}).label || "").slice(0, 4), genre: g, cover: cov }, 15 + gscore(g));
+        });
+      }
+    } catch(e) {}
+    await new Promise(rs => setTimeout(rs, 350));
   }
   if (localStorage.getItem(TKEY)) {
     for (const g of genres) {
