@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.66</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.67</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.66";
+const APPV = "1.0.67";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -553,11 +553,16 @@ let wishSort = localStorage.getItem("wish_sort") || "recent";
 function setWishSort(s){ wishSort = s; localStorage.setItem("wish_sort", s); renderWish(); }
 let wishFmtFilter = localStorage.getItem("wish_fmt_filter") || "";
 function setWishFmtFilter(v){ wishFmtFilter = v; localStorage.setItem("wish_fmt_filter", v); renderWish(); }
+let wishGenreFilter = localStorage.getItem("wish_genre_filter") || "";
+function setWishGenreFilter(v){ wishGenreFilter = v; localStorage.setItem("wish_genre_filter", v); renderWish(); }
 function renderWish() {
   const main = document.getElementById("main");
   const prevQ = (document.getElementById("wq")||{}).value || "";
   const wfmtOpts = [...new Set(wishes.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
-  let h = `<div class="statline"><div><b>${wishes.length}</b>Souhaits</div><div><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div><div><b>${new Set(wishes.map(r=>r.format).filter(Boolean)).size}</b>Formats</div></div>
+  const wgenreOpts = [...new Set(wishes.flatMap(r=>String(r.genre||"").split(",").map(g=>g.trim())).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  const wCost = wishes.reduce((s,r) => { if (typeof r.prix_val === "number") return s + r.prix_val; const p = parseFloat(String(r.prix||"").replace(",", ".")); return isNaN(p) ? s : s + p; }, 0);
+  const wHasCost = wishes.some(r => typeof r.prix_val === "number" || parseFloat(String(r.prix||"").replace(",", ".")) > 0);
+  let h = `<div class="statline"><div><b>${wishes.length}</b>Souhaits</div><div><b>${new Set(wishes.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${wHasCost?`<div><b>${Math.round(wCost).toLocaleString("fr-FR")} ${CURS[getCur()]||getCur()}</b>Coût</div>`:""}</div>
   <div class="row" style="margin-bottom:12px">
     <button class="btn sec" onclick="shareWishlist()">Exporter la wishlist</button>
   </div>
@@ -579,13 +584,17 @@ function renderWish() {
       <option value=""${wishFmtFilter===""?" selected":""}>Format : tous</option>
       ${wfmtOpts.map(f=>`<option value="${esc(f)}"${wishFmtFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
+    <select onchange="setWishGenreFilter(this.value)" aria-label="Filtre genre des souhaits">
+      <option value=""${wishGenreFilter===""?" selected":""}>Genre : tous</option>
+      ${wgenreOpts.map(f=>`<option value="${esc(f)}"${wishGenreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
+    </select>
   </div>
   <input id="wq" placeholder="Rechercher dans la wishlist..." oninput="filterWish(this.value)"><div id="wishBody">`;
   main.innerHTML = h + wishBodyHtml(prevQ) + `</div>`;
 }
 function wishBodyHtml(prevQ) {
   let list = wishes.map((r, i) => ({ r, i })).filter(({r}) => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
-  list = list.filter(({r}) => !wishFmtFilter || r.format === wishFmtFilter);
+  list = list.filter(({r}) => (!wishFmtFilter || r.format === wishFmtFilter) && (!wishGenreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(wishGenreFilter)));
   if (wishSort === "recent") list = list.slice().reverse();
   else if (wishSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
   else if (wishSort === "annee") list.sort((a,b) => ((parseInt(a.r.annee)||9999) - (parseInt(b.r.annee)||9999)) || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
@@ -783,12 +792,13 @@ function openWishForm(i, pre) {
     toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec le souhait");
   };
   document.getElementById("w_save").onclick = () => {
-    let pxTxt = r.prix||"", pxDate = r.prix_date||"";
+    let pxTxt = r.prix||"", pxVal = r.prix_val!=null?r.prix_val:null, pxCur = r.prix_cur||"", pxDate = r.prix_date||"";
     const pxRaw = (document.getElementById("w_px").value||"").trim().replace(/\s+/g, "").replace(",", ".");
     if (pxRaw) {
       const px = parseFloat(pxRaw);
       if (!isNaN(px) && px > 0) {
         pxDate = new Date().toISOString().slice(0,10);
+        pxVal = px; pxCur = getCur();
         pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[getCur()] || getCur()) + " · manuel";
       } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
     }
@@ -796,7 +806,7 @@ function openWishForm(i, pre) {
       annee:document.getElementById("w_an").value.trim(), format:document.getElementById("w_fo").value,
       genre:document.getElementById("w_ge").value.trim(),
       notes:document.getElementById("w_no").value.trim(), cover:wCover, titres:wTitres,
-      prix: pxTxt, prix_date: pxDate, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
+      prix: pxTxt, prix_val: pxVal, prix_cur: pxCur, prix_date: pxDate, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
     if (!rec.artiste && !rec.titre) { toast("Renseignez au moins l'artiste ou le titre"); return; }
     if (isEdit) wishes[i] = rec; else wishes.push(rec);
     saveWl(); closeModal(); setView("wish"); toast("Souhait enregistré");
@@ -1992,7 +2002,7 @@ async function renderSuggest() {
 function suggAdd(i) {
   const s = suggList[i];
   if (!s) return;
-  wishes.push({ barcode:"", artiste:s.artiste||"", titre:s.titre||"", annee:s.annee||"", format:"33 tours", genre:s.genre||"", notes:"", cover:s.cover||"", titres:[], prix:"", prix_date:"", ajoute:new Date().toISOString().slice(0,10) });
+  wishes.push({ barcode:"", artiste:s.artiste||"", titre:s.titre||"", annee:s.annee||"", format:"33 tours", genre:s.genre||"", notes:"", cover:s.cover||"", titres:[], prix:"", prix_val:null, prix_cur:"", prix_date:"", ajoute:new Date().toISOString().slice(0,10) });
   saveWl();
   toast("Ajout\u00e9 \u00e0 la wishlist : " + (s.artiste || "?") + " - " + (s.titre || "?"));
   renderSuggest();
