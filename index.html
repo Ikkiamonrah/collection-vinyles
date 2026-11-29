@@ -180,7 +180,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.73</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.74</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -189,6 +189,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Ajouter</button>
   <button data-v="wish">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Wishlist</button>
+  <button data-v="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg>Stats</button>
   <button data-v="sugg">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.3V17h6v-1.2c0-.9.4-1.7 1-2.3A6 6 0 0012 3z"/></svg>Suggestions</button>
   <button data-v="ia" id="tab-ia">
@@ -202,7 +204,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.73";
+const APPV = "1.0.74";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2304,6 +2306,54 @@ async function askAssistant(ci) {
   }
 }
 
+/* ---------- Statistiques ---------- */
+function renderStats() {
+  const main = document.getElementById("main");
+  if (!records.length) {
+    main.innerHTML = `<h3 style="margin:4px 0 2px">Statistiques</h3><div class="empty">Ajoutez des vinyles à votre collection<br>pour visualiser les statistiques.</div>`;
+    return;
+  }
+  const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const priced = records.filter(r => r.prix_val != null);
+  const curCnt = {}; priced.forEach(r => { const c = r.prix_cur || "USD"; curCnt[c] = (curCnt[c]||0)+1; });
+  const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || getCur();
+  const pricedTop = priced.filter(r => (r.prix_cur || "USD") === curTop);
+  const valSum = pricedTop.reduce((s,r)=>s+r.prix_val, 0);
+  const fmt2 = v => v.toLocaleString("fr-FR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const stBar = (rows, txt, bstyle) => {
+    const max = Math.max(...rows.map(e => e[1]));
+    return rows.map((e, i) => `<div class="ibar"><span>${esc(String(e[0]))}</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,rows.length-1))};width:${Math.max(2, Math.round(e[1]*100/max))}%"></div></div><b${bstyle?` style="${bstyle}"`:""}>${txt(e[1])}</b></div>`).join("");
+  };
+  const gen = {}; records.forEach(r => String(r.genre||"").split(",").forEach(g => { g = g.trim(); if (g) gen[g] = (gen[g]||0)+1; }));
+  const genKeys = Object.keys(gen).sort((a,b)=>gen[b]-gen[a]||a.localeCompare(b,"fr")).slice(0,10);
+  const genVal = {}; pricedTop.forEach(r => String(r.genre||"").split(",").forEach(g => { g = g.trim(); if (g) genVal[g] = (genVal[g]||0) + r.prix_val; }));
+  const genValKeys = Object.keys(genVal).sort((a,b)=>genVal[b]-genVal[a]).slice(0,8);
+  const dec = {}; records.forEach(r => { const y = parseInt(r.annee); if (y > 0) { const d = Math.floor(y/10)*10; dec[d] = (dec[d]||0)+1; } });
+  const decKeys = Object.keys(dec).map(Number).sort((a,b)=>a-b);
+  const art = {}; records.forEach(r => { const a = String(r.artiste||"").trim(); if (a) art[a] = (art[a]||0)+1; });
+  const artKeys = Object.keys(art).sort((a,b)=>art[b]-art[a]||a.localeCompare(b,"fr")).slice(0,8);
+  const fmt = {}; records.forEach(r => { const f = String(r.format||"").trim(); if (f) fmt[f] = (fmt[f]||0)+1; });
+  const fmtKeys = Object.keys(fmt).sort((a,b)=>fmt[b]-fmt[a]).slice(0,6);
+  const now = new Date();
+  const months = [];
+  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth()-k, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), n: 0 }); }
+  records.forEach(r => { const a = String(r.ajoute||""); const y = parseInt(a.slice(0,4)), mo = parseInt(a.slice(5,7)) - 1; const s = months.find(x => x.y === y && x.m === mo); if (s) s.n++; });
+  const moTotal = months.reduce((s,m)=>s+m.n, 0);
+  const artistN = new Set(records.map(r => String(r.artiste||"").trim()).filter(Boolean)).size;
+  const loans = records.filter(r => r.prete).length;
+  const statCards = `<div class="statline"><div><b>${records.length}</b>Disques</div><div><b>${artistN}</b>Artistes</div>${pricedTop.length?`<div><b>${fmt2(valSum)}</b>Valeur (${CURS[curTop]||curTop})</div>`:""}<div><b>${loans}</b>Prêts</div></div>`;
+  main.innerHTML = `<h3 style="margin:4px 0 10px">Statistiques</h3>
+    ${statCards}
+    ${artKeys.length?`<div class="ins-h">Top artistes</div>${stBar(artKeys.map(a=>[a,art[a]]), v=>v)}`:""}
+    ${genKeys.length?`<div class="ins-h">Par genre</div>${stBar(genKeys.map(g=>[g,gen[g]]), v=>v)}`:""}
+    ${pricedTop.length&&genValKeys.length?`<div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}`:""}
+    ${decKeys.length?`<div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}`:""}
+    ${fmtKeys.length?`<div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}`:""}
+    <div class="ins-h">Ajouts par mois</div>
+    ${moTotal?stBar(months.map(m=>[MOIS[m.m]+" "+String(m.y).slice(2), m.n]), v=>v):`<div class="ins-note">Aucun ajout enregistré sur les 12 derniers mois. La date d'ajout est renseignée automatiquement pour les nouveaux vinyles.</div>`}
+    <p class="hint" style="margin-top:14px">Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>`;
+}
+
 /* ---------- Navigation ---------- */
 function setView(v) {
   view = v;
@@ -2312,6 +2362,7 @@ function setView(v) {
   if (v === "wish") { renderWish(); return; }
   if (v === "sugg") { renderSuggest(); return; }
   if (v === "ia") { renderAssistant(); return; }
+  if (v === "stats") { renderStats(); return; }
   renderList();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => setView(b.dataset.v));
