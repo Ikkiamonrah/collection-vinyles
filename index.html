@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.57</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.58</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.57";
+const APPV = "1.0.58";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1808,14 +1808,14 @@ async function renderSuggest() {
     return;
   }
   main.innerHTML = `<h3 style="margin:4px 0 2px">Suggestions d'achat</h3>
-    <p class="hint">Cinq vinyles propos\u00e9s d'apr\u00e8s les genres et artistes de votre collection, absents de votre collection et de votre wishlist.</p>
+    <p class="hint">Cinq vinyles propos\u00e9s d'apr\u00e8s les artistes et genres de votre collection et de votre wishlist, absents de vos listes.</p>
     <div class="row" style="margin-bottom:12px"><button class="btn sec sm" onclick="renderSuggest()">Autres suggestions</button></div>
     <div id="suggBody"><div class="empty">Recherche des suggestions...</div></div>`;
   const list = await suggestPool();
   const body = document.getElementById("suggBody");
   if (!body) return;
   suggList = list;
-  if (!list.length) { body.innerHTML = `<div class="empty">Aucune suggestion trouv\u00e9e ; enrichissez les genres de vos fiches ou v\u00e9rifiez le jeton Discogs.</div>`; return; }
+  if (!list.length) { body.innerHTML = `<div class="empty">Aucune suggestion trouv\u00e9e ; enrichissez les artistes et genres de vos fiches ou v\u00e9rifiez le jeton Discogs.</div>`; return; }
   body.innerHTML = list.map((s, i) => `
     <div class="card">
       ${s.cover?`<img class="cover" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
@@ -1836,23 +1836,53 @@ function suggAdd(i) {
   renderSuggest();
 }
 async function suggestPool() {
+  const VA = /^(various( artists)?|v\.?a\.?|v\/a|divers|artistes vari\u00e9s)$/i;
   const known = new Set();
   records.concat(wishes).forEach(x => { const k = ((x.artiste||"") + "|" + (x.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (k && k !== "|") known.add(k); });
   const gc = {};
-  records.forEach(r => String(r.genre||"").split(",").map(g => g.trim()).filter(Boolean).forEach(g => { gc[g] = (gc[g]||0) + 1; }));
-  if (!Object.keys(gc).length) wishes.forEach(r => String(r.genre||"").split(",").map(g => g.trim()).filter(Boolean).forEach(g => { gc[g] = (gc[g]||0) + 1; }));
+  records.concat(wishes).forEach(r => String(r.genre||"").split(",").map(g => g.trim()).filter(Boolean).forEach(g => { gc[g] = (gc[g]||0) + 1; }));
+  const lcg = {}; Object.keys(gc).forEach(g => { const l = g.toLowerCase(); lcg[l] = (lcg[l]||0) + gc[g]; });
   const genres = Object.keys(gc).sort((a,b) => gc[b] - gc[a]).slice(0, 3);
+  const artW = {};
+  records.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 3; });
+  wishes.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 2; });
+  const seeds = Object.keys(artW).sort((a,b) => artW[b] - artW[a]).slice(0, 10).map(l => { const o = records.concat(wishes).find(x => String(x.artiste||"").trim().toLowerCase() === l); return o ? String(o.artiste||"").trim() : l; });
   const cands = [], seen = new Set();
-  const VA = /^(various( artists)?|v\.?a\.?|v\/a|divers|artistes vari\u00e9s)$/i;
-  const addC = (s) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; const k = ((s.artiste||"") + "|" + (s.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push(s); };
-  for (const g of genres) {
-    if (localStorage.getItem(TKEY)) {
+  const addC = (s, sc) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; const k = ((s.artiste||"") + "|" + (s.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push({ artiste: s.artiste, titre: s.titre, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
+  const gscore = g => { let n = 0; String(g||"").split(",").map(x => x.trim()).filter(Boolean).forEach(x => { n += lcg[x] || lcg[x.toLowerCase()] || 0; }); return Math.min(9, n); };
+  if (localStorage.getItem(TKEY)) {
+    for (const a of seeds) {
+      try {
+        let list = await discogsList({ artist: a, type: "release", format: "Vinyl" });
+        if (!list.length) list = await discogsList({ artist: a, type: "release" });
+        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 30 + gscore(d.genre)); });
+      } catch(e) {}
+      await new Promise(rs => setTimeout(rs, 350));
+      if (cands.length >= 30) break;
+    }
+    for (const g of genres) {
+      if (cands.length >= 30) break;
       try {
         let list = await discogsList({ type: "release", genre: g, format: "Vinyl" });
         if (!list.length) list = await discogsList({ type: "release", style: g, format: "Vinyl" });
-        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC({ artiste: d.artiste, titre: d.titre, annee: d.annee, genre: g, cover: d.cover, rgid: "" }); });
+        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 10 + gscore(d.genre)); });
       } catch(e) {}
-      if (cands.length >= 20) break;
+    }
+  }
+  if (cands.length < 10) {
+    for (const a of seeds.slice(0, 5)) {
+      try {
+        const q = encodeURIComponent('artist:"' + a + '" AND primarytype:album');
+        const res = await fetch("https://musicbrainz.org/ws/2/release-group?query=" + q + "&fmt=json&limit=25", { headers: { "Accept": "application/json" } });
+        if (res.ok) {
+          const j = await res.json();
+          (j["release-groups"]||[]).forEach(rg => {
+            const ac = (rg["artist-credit"]||[])[0];
+            addC({ artiste: (ac && (ac.name || (ac.artist && ac.artist.name))) || "", titre: rg.title || "", annee: String(rg["first-release-date"]||"").slice(0,4), genre: "", cover: "", rgid: rg.id || "" }, 20);
+          });
+        }
+        await new Promise(rs => setTimeout(rs, 400));
+      } catch(e) {}
     }
   }
   if (cands.length < 10) {
@@ -1866,7 +1896,7 @@ async function suggestPool() {
           const j = await res.json();
           (j["release-groups"]||[]).forEach(rg => {
             const ac = (rg["artist-credit"]||[])[0];
-            addC({ artiste: (ac && (ac.name || (ac.artist && ac.artist.name))) || "", titre: rg.title || "", annee: String(rg["first-release-date"]||"").slice(0,4), genre: g, cover: "", rgid: rg.id || "" });
+            addC({ artiste: (ac && (ac.name || (ac.artist && ac.artist.name))) || "", titre: rg.title || "", annee: String(rg["first-release-date"]||"").slice(0,4), genre: g, cover: "", rgid: rg.id || "" }, 5);
           });
         }
         await new Promise(rs => setTimeout(rs, 400));
@@ -1876,8 +1906,7 @@ async function suggestPool() {
   }
   const pool = cands.slice();
   for (let i = pool.length - 1; i > 0; i--) { const j2 = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j2]] = [pool[j2], pool[i]]; }
-  const artists = new Set(records.map(r => String(r.artiste||"").toLowerCase().trim()).filter(Boolean));
-  pool.sort((a,b) => ((artists.has(String(b.artiste||"").toLowerCase()) ? 1 : 0) - (artists.has(String(a.artiste||"").toLowerCase()) ? 1 : 0)));
+  pool.sort((a,b) => (b.score||0) - (a.score||0));
   const picks = pool.slice(0, 5);
   for (const p of picks) {
     if (p.cover || !p.rgid) continue;
@@ -1889,6 +1918,7 @@ async function suggestPool() {
   }
   return picks;
 }
+
 function renderAddMenu() {
   const main = document.getElementById("main");
   main.innerHTML = `<div class="addmenu">
