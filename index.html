@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.39</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.40</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.39";
+const APPV = "1.0.40";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -363,7 +363,7 @@ function renderList() {
           ${r.prix?`<span class="tag def">≈ ${esc(r.prix)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
-          <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a> <button class="tag" style="border:none;cursor:pointer;font-family:inherit" onclick="event.stopPropagation();listenTo('spotify',${i})">Spotify</button> <button class="tag" style="border:none;cursor:pointer;font-family:inherit" onclick="event.stopPropagation();listenTo('deezer',${i})">Deezer</button></div>
+          <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
@@ -413,22 +413,6 @@ function surprise() {
   openForm({ idx: records.indexOf(r) });
   toast("Surprise : " + [r.artiste, r.titre].filter(Boolean).join(" - "));
 }
-function listenTo(svc, i) {
-  const r = records[i] || {};
-  const q = [r.artiste, r.titre].filter(Boolean).join(" ");
-  if (!q) { toast("Artiste ou titre manquant"); return; }
-  const enc = encodeURIComponent(q);
-  const web = svc === "spotify" ? "https://open.spotify.com/search/" + enc : "https://www.deezer.com/search/" + enc;
-  const scheme = svc === "spotify" ? "spotify:search:" + q : "deezer://www.deezer.com/search/" + enc;
-  let opened = false;
-  const onHide = () => { opened = true; };
-  document.addEventListener("visibilitychange", onHide);
-  try { location.href = scheme; } catch(e) {}
-  setTimeout(() => {
-    document.removeEventListener("visibilitychange", onHide);
-    if (!opened) { const w = window.open(web, "_blank"); if (!w) location.href = web; }
-  }, 1100);
-}
 async function wishPrice(i) {
   const w = wishes[i];
   if (!w.artiste && !w.titre) { toast("Renseignez d'abord l'artiste et le titre"); return; }
@@ -437,7 +421,7 @@ async function wishPrice(i) {
   try {
     const r = await discogsSearch({ q: [w.artiste, w.titre].filter(Boolean).join(" "), type: "release" });
     if (!r || !r.id) { toast("Référence Discogs introuvable"); return; }
-    let val = null, srcCur = "", fallback = false, nbs = "";
+    let val = null, srcCur = "", fallback = false;
     try {
       const res = await fetch("https://api.discogs.com/marketplace/price-suggestions/" + r.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
       if (res.ok) {
@@ -451,12 +435,11 @@ async function wishPrice(i) {
       if (res2.ok) {
         const j = await res2.json();
         if (j.lowest_price != null) { val = j.lowest_price; srcCur = "USD"; fallback = true; }
-        if (j.num_for_sale != null) nbs = j.num_for_sale + " en vente";
       }
     }
     if (val == null) { toast("Prix indisponible pour cette référence"); return; }
     const conv = await convert(val, srcCur);
-    const txt = (fallback ? "dès " : "") + conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur) + (nbs ? " · " + nbs : "");
+    const txt = (fallback ? "dès " : "") + conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + " " + (CURS[conv.cur] || conv.cur);
     wishes[i] = Object.assign({}, w, { prix: txt, prix_date: new Date().toISOString().slice(0,10) });
     saveWl(); renderWish();
     toast("Prix Discogs : " + txt);
