@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.56</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.57</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.56";
+const APPV = "1.0.57";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1843,7 +1843,8 @@ async function suggestPool() {
   if (!Object.keys(gc).length) wishes.forEach(r => String(r.genre||"").split(",").map(g => g.trim()).filter(Boolean).forEach(g => { gc[g] = (gc[g]||0) + 1; }));
   const genres = Object.keys(gc).sort((a,b) => gc[b] - gc[a]).slice(0, 3);
   const cands = [], seen = new Set();
-  const addC = (s) => { const k = ((s.artiste||"") + "|" + (s.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push(s); };
+  const VA = /^(various( artists)?|v\.?a\.?|v\/a|divers|artistes vari\u00e9s)$/i;
+  const addC = (s) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; const k = ((s.artiste||"") + "|" + (s.titre||"")).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || k === "|" || seen.has(k) || known.has(k)) return; seen.add(k); cands.push(s); };
   for (const g of genres) {
     if (localStorage.getItem(TKEY)) {
       try {
