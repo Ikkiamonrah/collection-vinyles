@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.50</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.51</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.50";
+const APPV = "1.0.51";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -389,7 +389,6 @@ function listBodyHtml(prevQ) {
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a></div>
-          <div style="margin-top:8px">Acheter : ${buyLinks(r.artiste, r.titre)}</div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
