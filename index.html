@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.47</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.48</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.47";
+const APPV = "1.0.48";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -662,8 +662,10 @@ function openWishForm(i, pre) {
   document.getElementById("sheet").innerHTML = `
     <h3>${isEdit?"Modifier le souhait":"Nouveau souhait"}</h3>
     <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
-    <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
-    <input type="file" id="w_photo" accept="image/*" style="display:none;margin-bottom:10px">
+    <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier la pochette</label>
+    <input type="file" id="w_photo" accept="image/*" capture="environment" style="display:none">
+    <label for="w_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
+    <input type="file" id="w_photog" accept="image/*" style="display:none;margin-bottom:10px">
     <button class="btn sec sm" id="w_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
     <label>Code-barres</label>
     <div class="row"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
@@ -697,6 +699,7 @@ function openWishForm(i, pre) {
     rd.readAsDataURL(f);
     e.target.value = "";
   };
+  document.getElementById("w_photog").onchange = document.getElementById("w_photo").onchange;
   document.getElementById("w_scan").onclick = () => startScan("wishlist");
   document.getElementById("w_ocr").onclick = () => ocrCover("w");
   document.getElementById("w_pc").onclick = async () => {
@@ -1330,8 +1333,10 @@ function openForm(rec = {}) {
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
     <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
-    <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier ou choisir la pochette</label>
-    <input type="file" id="f_photo" accept="image/*" style="display:none;margin-bottom:10px">
+    <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier la pochette</label>
+    <input type="file" id="f_photo" accept="image/*" capture="environment" style="display:none">
+    <label for="f_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
+    <input type="file" id="f_photog" accept="image/*" style="display:none;margin-bottom:10px">
     <button class="btn sec sm" id="f_ocr" style="width:100%">Reconnaître l'album sur la pochette</button>
     <label>Code-barres</label>
     <div class="row"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
@@ -1362,6 +1367,7 @@ function openForm(rec = {}) {
       <button class="btn sec sm" id="f_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
     </details>
     <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
+  document.getElementById("f_photog").onchange = document.getElementById("f_photo").onchange;
   document.getElementById("f_scan").onclick = () => startScan("collection");
   document.getElementById("f_ocr").onclick = () => ocrCover("c");
   document.getElementById("f_dg").onclick = async () => {
