@@ -180,7 +180,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.71</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.72</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -191,7 +191,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Wishlist</button>
   <button data-v="sugg">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.4 1 2.3V17h6v-1.2c0-.9.4-1.7 1-2.3A6 6 0 0012 3z"/></svg>Suggestions</button>
-  <button data-v="ia">
+  <button data-v="ia" id="tab-ia">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>IA</button>
 </nav>
 
@@ -202,7 +202,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.71";
+const APPV = "1.0.72";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1879,11 +1879,13 @@ document.getElementById("btnSet").onclick = () => {
     const v = document.getElementById("s_mistral").value.trim();
     if (v) localStorage.setItem(MIKEY, v); else localStorage.removeItem(MIKEY);
     toast(v ? "Clé Mistral enregistrée" : "Clé supprimée");
+    updIaTab();
   };
   document.getElementById("s_mtest").onclick = async () => {
     const v = document.getElementById("s_mistral").value.trim();
     if (!v) { toast("Renseignez d'abord la clé"); return; }
     localStorage.setItem(MIKEY, v);
+    updIaTab();
     try {
       const res = await fetch("https://api.mistral.ai/v1/models", { headers: { "Authorization": "Bearer " + v } });
       if (res.ok) toast("Clé valide, IA opérationnelle");
@@ -2221,6 +2223,10 @@ function renderAddMenu() {
 /* ---------- Assistant IA ---------- */
 const AI_CHIPS = ["Que me conseilles-vous d'écouter ce soir ?", "Quels vinyles ai-je prêtés ?", "Quelle est la valeur de ma collection par genre ?", "Mes 5 artistes les plus collectionnés", "Mes ajouts cette année"];
 let aiHist = [];
+function updIaTab() {
+  const b = document.getElementById("tab-ia");
+  if (b) b.style.display = localStorage.getItem(MIKEY) ? "" : "none";
+}
 function aiDataSnapshot() {
   const lines = records.slice(0, 400).map(r => [r.artiste||"", r.titre||"", r.annee||"", r.format||"", r.genre||"", r.etat||"", r.prix_val!=null ? String(r.prix_val) : "", r.prete||""].join("|"));
   const wlines = wishes.slice(0, 100).map(r => [r.artiste||"", r.titre||"", r.prix_val!=null ? String(r.prix_val) : ""].join("|"));
@@ -2309,6 +2315,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 let wlCleaned = false;
 wishes.forEach(w => { if (w.prix) { const c2 = w.prix.replace(/\s*·\s*\d+\s*en\s*vente\s*$/, ""); if (c2 !== w.prix) { w.prix = c2; wlCleaned = true; } } });
 if (wlCleaned) saveWl();
+updIaTab();
 renderList();
 </script>
 </body>
