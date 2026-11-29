@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.34</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.35</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.34";
+const APPV = "1.0.35";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -278,7 +278,7 @@ function renderList() {
       ${genreOpts.map(f=>`<option value="${esc(f)}"${genreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <div class="row"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="margin-bottom:10px"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto">Surprise</button></div>`;
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div>`;
   let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
   lastList = list;
   if (listSort === "recent") list = list.slice().reverse();
