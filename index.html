@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.55</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.56</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.55";
+const APPV = "1.0.56";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -1823,6 +1823,7 @@ async function renderSuggest() {
         <div class="t">${esc(s.artiste || "Artiste inconnu")} \u2014 ${esc(s.titre)}</div>
         ${[s.annee, s.genre].filter(Boolean).length?`<div class="s">${esc([s.annee, s.genre].filter(Boolean).join(" \u00b7 "))}</div>`:""}
         <div style="margin-top:8px"><button class="mod" onclick="suggAdd(${i})">Ajouter \u00e0 la wishlist</button></div>
+        <div style="margin-top:8px">\u00c9couter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([s.artiste, s.titre].filter(Boolean).join(" "))}">YouTube</a></div>
       </div>
     </div>`).join("");
 }
