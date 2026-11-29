@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.67</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.68</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.67";
+const APPV = "1.0.68";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -416,7 +416,7 @@ async function recPrice(i) {
     const p = await bestPrice(r.artiste, r.titre);
     if (!p) { toast("Aucun prix trouvé pour cette référence"); return; }
     const txt = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " · " + p.src;
-    records[i] = Object.assign({}, r, { prix: txt, prix_val: p.val, prix_cur: p.cur, prix_date: new Date().toISOString().slice(0,10) });
+    records[i] = Object.assign({}, r, { prix: txt, prix_val: Math.round(p.val * 100) / 100, prix_cur: p.cur, prix_date: new Date().toISOString().slice(0,10) });
     save(); renderList();
     toast("Prix le moins cher trouvé : " + txt);
   } catch(e) { toast("Recherche de prix indisponible"); }
@@ -452,7 +452,7 @@ async function convert(amount, from) {
     }
   }
   const rate = cache && cache.base === to && cache.rates && cache.rates[from];
-  if (rate) return { val: amount * rate, cur: to };
+  if (rate) return { val: Math.round(amount * rate * 100) / 100, cur: to };
   return { val: amount, cur: from };
 }
 function surprise() {
@@ -518,7 +518,7 @@ async function estimateCollection() {
       if (btn) btn.textContent = "Estimation " + (++done) + "/" + records.length + "...";
       try {
         const p = await bestPrice(r.artiste, r.titre);
-        if (p) { records[idx].prix = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " \u00b7 " + p.src; records[idx].prix_val = p.val; records[idx].prix_cur = p.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
+        if (p) { records[idx].prix = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " \u00b7 " + p.src; records[idx].prix_val = Math.round(p.val * 100) / 100; records[idx].prix_cur = p.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
       } catch(e) {}
       await new Promise(rs => setTimeout(rs, 3000));
     }
@@ -798,7 +798,7 @@ function openWishForm(i, pre) {
       const px = parseFloat(pxRaw);
       if (!isNaN(px) && px > 0) {
         pxDate = new Date().toISOString().slice(0,10);
-        pxVal = px; pxCur = getCur();
+        pxVal = Math.round(px * 100) / 100; pxCur = getCur();
         pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[getCur()] || getCur()) + " · manuel";
       } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
     }
@@ -1559,7 +1559,7 @@ function openForm(rec = {}) {
   const r = i !== null ? records[i] : rec;
   formCover = r.cover || "";
   formTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
-  const pxInit = (r.prix_val != null && r.prix_cur === getCur()) ? String(r.prix_val).replace(".", ",") : "";
+  const pxInit = (r.prix_val != null && r.prix_cur === getCur()) ? String(Math.round(r.prix_val * 100) / 100).replace(".", ",") : "";
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
@@ -1678,7 +1678,7 @@ function openForm(rec = {}) {
     if (pxRaw) {
       const px = parseFloat(pxRaw);
       if (!isNaN(px) && px > 0) {
-        pxVal = px; pxCur = getCur(); pxDate = new Date().toISOString().slice(0,10);
+        pxVal = Math.round(px * 100) / 100; pxCur = getCur(); pxDate = new Date().toISOString().slice(0,10);
         pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[pxCur] || pxCur) + " · manuel";
       } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
     }
