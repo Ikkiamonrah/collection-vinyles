@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.51</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.52</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.51";
+const APPV = "1.0.52";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -383,13 +383,14 @@ function listBodyHtml(prevQ) {
           <div class="t">${esc(r.artiste)} \u2014 ${esc(r.titre)}</div>
           <div class="s">${r.format?esc(r.format):""}${r.annee?" \u00b7 "+esc(r.annee):""}${r.barcode?" \u00b7 Code: "+esc(r.barcode):""}</div>
           ${r.etat?`<span class="tag">${esc(r.etat)}</span>`:""}
+          ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
+          ${r.prix?`<span class="tag def">≈ ${esc(r.prix)}</span>`:""}
           ${r.defaut?`<span class="tag def">${esc(r.defaut)}</span>`:""}
           ${r.prete?`<span class="tag def">Prêté à ${esc(r.prete)}</span>`:""}
-          ${r.prix?`<span class="tag def">≈ ${esc(r.prix)}</span>`:""}
-          ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
+          <button class="mod" onclick="event.stopPropagation();recPrice(${i})">Prix</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
       </div>`; }).join("");
@@ -400,6 +401,18 @@ function filterList(v) {
   const body = document.getElementById("listBody");
   if (body && document.getElementById("q")) { body.innerHTML = listBodyHtml(v); return; }
   renderList(); document.getElementById("q").value = v;
+}
+async function recPrice(i) {
+  const r = records[i];
+  if (!r.artiste && !r.titre) { toast("Renseignez d'abord l'artiste et le titre"); return; }
+  try {
+    const p = await bestPrice(r.artiste, r.titre);
+    if (!p) { toast("Aucun prix trouvé pour cette référence"); return; }
+    const txt = p.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[p.cur] || p.cur) + " · " + p.src;
+    records[i] = Object.assign({}, r, { prix: txt, prix_val: p.val, prix_cur: p.cur, prix_date: new Date().toISOString().slice(0,10) });
+    save(); renderList();
+    toast("Prix le moins cher trouvé : " + txt);
+  } catch(e) { toast("Recherche de prix indisponible"); }
 }
 function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
 
