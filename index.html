@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.61</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.62</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -201,7 +201,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.61";
+const APPV = "1.0.62";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -957,14 +957,14 @@ async function discogsList(params) {
   const u = new URL("https://api.discogs.com/database/search");
   u.searchParams.set("token", token);
   for (const k in params) u.searchParams.set(k, params[k]);
-  u.searchParams.set("per_page", "10");
+  u.searchParams.set("per_page", "25");
   const res = await fetch(u, { headers: { "Accept": "application/json" } });
   if (res.status === 429) { dgCooldown = Date.now() + 60000; toast("Limite Discogs atteinte ; reprise dans une minute"); return []; }
   if (!res.ok) return [];
   const j = await res.json();
   const all = j.results || [];
   const vinyl = all.filter(r => (r.format || []).some(f => /Vinyl|LP|EP|"+"/i.test(f)));
-  return vinyl.concat(all.filter(r => vinyl.indexOf(r) < 0)).slice(0, 8);
+  return vinyl.concat(all.filter(r => vinyl.indexOf(r) < 0)).slice(0, 14);
 }
 async function ocrCandidates(q) {
   const out = [];
@@ -1861,10 +1861,10 @@ async function suggestPool() {
   records.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 3; });
   wishes.forEach(r => { const a = String(r.artiste||"").trim(); if (a && !VA.test(a.toLowerCase())) artW[a.toLowerCase()] = (artW[a.toLowerCase()]||0) + 2; });
   const seeds = Object.keys(artW).sort((a,b) => artW[b] - artW[a]).slice(0, 10).map(l => { const o = records.concat(wishes).find(x => String(x.artiste||"").trim().toLowerCase() === l); return o ? String(o.artiste||"").trim() : l; });
-  const EXO = /\b(RE|RM|REISSUE|R[E\u00c9]EDITION|REMASTER(?:ED)?|LTD|LIMITED|PROMO|TEST PRESS(?:ING)?|PICTURE DISC|COLORED|COLOURED|180 ?G(?:RAM)?|BOX ?SET|NUMBERED|UNOFFICIAL|WHITE LABEL|CLUB EDITION|RECORD STORE DAY|RSD|JAPANESE?|SHM|SACD|ANNIVERSARY|DELUXE|EXPANDED|SPECIAL EDITION|BONUS|MFSL|MOFI|HALF[- ]SPEED)\b/i;
+  const EXO = /\b(RE|RM|REISSUE|R[E\u00c9]EDITION|REMASTER(?:ED)?|LTD|LIMITED|PROMO|TEST PRESS(?:ING)?|PICTURE DISC|COLORED|COLOURED|180 ?G(?:RAM)?|BOX ?SET|NUMBERED|UNOFFICIAL|WHITE LABEL|CLUB EDITION|RECORD STORE DAY|RSD|JAPAN(?:ESE)?|JPN|OBI|KOREAN?|TAIWAN|HONG ?KONG|SHM|SACD|ANNIVERSARY|DELUXE|EXPANDED|SPECIAL EDITION|BONUS|MFSL|MOFI|HALF[- ]SPEED)\b/i;
   const suggClean = t => { const s = String(t||""); const m = s.match(/\s*\(([^()]*)\)\s*$/); if (m && /\b(LP|ALBUM|EP|SINGLE|VINYL|12"|7"|10"|33|45|78|RE|RM|LTD|REISSUE|REMASTER)\b/i.test(m[1])) return s.slice(0, m.index).trim(); return s.trim(); };
   const cands = [], seen = new Set(), seenB = new Set();
-  const addC = (s, sc) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; if (EXO.test(String(s.titre||""))) return; const t = suggClean(s.titre); if (!t) return; const k = ((s.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); const b = normK(s.artiste) + "|" + normK(t); if (!k || k === "|" || seen.has(k) || known.has(k) || knownB.has(b) || seenB.has(b)) return; seen.add(k); seenB.add(b); cands.push({ artiste: s.artiste, titre: t, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
+  const addC = (s, sc, extra) => { const a = String(s.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return; if (EXO.test(String(s.titre||"") + " " + (extra||""))) return; const t = suggClean(s.titre); if (!t) return; const k = ((s.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); const b = normK(s.artiste) + "|" + normK(t); if (!k || k === "|" || seen.has(k) || known.has(k) || knownB.has(b) || seenB.has(b)) return; seen.add(k); seenB.add(b); cands.push({ artiste: s.artiste, titre: t, annee: s.annee, genre: s.genre, cover: s.cover, rgid: s.rgid || "", score: sc || 0 }); };
   const gscore = g => { let n = 0; String(g||"").split(",").map(x => x.trim()).filter(Boolean).forEach(x => { n += lcg[x] || lcg[x.toLowerCase()] || 0; }); return Math.min(9, n); };
   const shownK = c => ((c.artiste||"") + "|" + (c.titre||"")).toLowerCase().replace(/\s+/g, " ").trim();
   const candOk = c => { const a = String(c.artiste||"").toLowerCase().replace(/\s+/g, " ").trim(); if (VA.test(a) || a.includes("various artists")) return false; if (EXO.test(String(c.titre||""))) return false; const t = suggClean(c.titre); if (!t) return false; const k = ((c.artiste||"") + "|" + t).toLowerCase().replace(/\s+/g, " ").trim(); const b = normK(c.artiste) + "|" + normK(t); return !!k && k !== "|" && !known.has(k) && !knownB.has(b); };
@@ -1878,17 +1878,17 @@ async function suggestPool() {
       try {
         let list = await discogsList({ artist: a, type: "release", format: "Vinyl" });
         if (!list.length) list = await discogsList({ artist: a, type: "release" });
-        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 30 + gscore(d.genre)); });
+        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 30 + gscore(d.genre), r.country); });
       } catch(e) {}
       await new Promise(rs => setTimeout(rs, 350));
-      if (cands.length >= 30) break;
+      if (cands.length >= 40) break;
     }
     for (const g of genres) {
-      if (cands.length >= 30) break;
+      if (cands.length >= 40) break;
       try {
         let list = await discogsList({ type: "release", genre: g, format: "Vinyl" });
         if (!list.length) list = await discogsList({ type: "release", style: g, format: "Vinyl" });
-        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 10 + gscore(d.genre)); });
+        list.forEach(r => { const d = fromResult(r); if (d.titre !== "Sans titre") addC(d, 10 + gscore(d.genre), r.country); });
       } catch(e) {}
     }
   }
