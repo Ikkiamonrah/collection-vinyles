@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.76</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.77</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.76";
+const APPV = "1.0.77";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1633,8 +1633,9 @@ let formNote = 0, formFav = false, favFilter = localStorage.getItem("fav_filter"
 function setFormNote(k) { formNote = (formNote === k ? 0 : k); updFormStars(); }
 function toggleFormFav() { formFav = !formFav; updFormStars(); }
 function updFormStars() {
-  for (let k = 1; k <= 5; k++) { const b = document.getElementById("f_st" + k); if (b) { b.textContent = k <= formNote ? "★" : "☆"; b.classList.toggle("sec", k > formNote); } }
-  const f = document.getElementById("f_fav"); if (f) { f.textContent = formFav ? "❤" : "♡"; f.classList.toggle("sec", !formFav); }
+  for (let k = 1; k <= 5; k++) { const b = document.getElementById("f_st" + k); if (b) b.innerHTML = k <= formNote ? '<span style="color:var(--accent)">★</span>' : '<span style="color:var(--muted2)">☆</span>'; }
+  const f = document.getElementById("f_fav"); if (f) f.innerHTML = '<span style="color:#e5484d">' + (formFav ? "❤" : "♡") + "</span>";
+  const h = document.getElementById("f_nhint"); if (h) h.textContent = formNote ? "Note : " + formNote + "/5" + (formFav ? " · coup de cœur" : "") : (formFav ? "Coup de cœur" : "Non noté ; touchez une étoile pour noter.");
 }
 function togglePrete() {
   const on = document.getElementById("f_pr_on").checked;
@@ -1685,10 +1686,11 @@ function openForm(rec = {}) {
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
     <label>Note et coup de cœur</label>
-    <div class="row">
-      ${[1,2,3,4,5].map(k=>`<button type="button" class="btn sm${k<=formNote?"":" sec"}" id="f_st${k}" onclick="setFormNote(${k})" style="flex:1;font-size:16px;line-height:1.3;color:var(--accent)">${k<=formNote?"★":"☆"}</button>`).join("")}
-      <button type="button" class="btn sm${formFav?"":" sec"}" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;font-size:16px;line-height:1.3;color:#e5484d">${formFav?"❤":"♡"}</button>
+    <div class="row" style="gap:6px">
+      ${[1,2,3,4,5].map(k=>`<button type="button" class="btn sec sm" id="f_st${k}" onclick="setFormNote(${k})" style="flex:1;font-size:18px;line-height:1;padding:10px 0">${k<=formNote?'<span style="color:var(--accent)">★</span>':'<span style="color:var(--muted2)">☆</span>'}</button>`).join("")}
+      <button type="button" class="btn sec sm" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;font-size:18px;line-height:1;padding:10px 9px"><span style="color:#e5484d">${formFav?"❤":"♡"}</span></button>
     </div>
+    <p class="hint" id="f_nhint" style="margin:6px 0 0"></p>
     <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
       <summary>Titres de l'album</summary>
       <div id="f_titres"></div>
