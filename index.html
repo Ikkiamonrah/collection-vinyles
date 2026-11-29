@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.49</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.50</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.49";
+const APPV = "1.0.50";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -315,6 +315,13 @@ function renderList() {
   <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div><div id="listBody">`;
   main.innerHTML = h + listBodyHtml(prevQ) + `</div>`;
 }
+function buyLinks(artiste, titre) {
+  const base = [artiste, titre].filter(Boolean).join(" ");
+  const q = encodeURIComponent(base);
+  const qv = encodeURIComponent(base ? base + " vinyle" : "vinyle");
+  const qc = qv.replace(/%20/g, "+");
+  return `<a class="tag" target="_blank" rel="noopener" href="https://www.discogs.com/search/?q=${q}&type=release&format=Vinyl" onclick="event.stopPropagation()">Discogs</a> <a class="tag" target="_blank" rel="noopener" href="https://www.fnac.com/SearchResult/ResultList.aspx?Search=${qv}" onclick="event.stopPropagation()">Fnac</a> <a class="tag" target="_blank" rel="noopener" href="https://www.cdiscount.com/search/10/${qc}.html" onclick="event.stopPropagation()">Cdiscount</a> <a class="tag" target="_blank" rel="noopener" href="https://www.ebay.fr/sch/i.html?_nkw=${q}" onclick="event.stopPropagation()">eBay</a> <a class="tag" target="_blank" rel="noopener" href="https://www.amazon.fr/s?k=${q}" onclick="event.stopPropagation()">Amazon</a> <a class="tag" target="_blank" rel="noopener" href="https://www.leboncoin.fr/recherche?text=${q}" onclick="event.stopPropagation()">Leboncoin</a>`;
+}
 function listBodyHtml(prevQ) {
   const n = records.length;
   let list = records.filter(r => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
@@ -382,6 +389,7 @@ function listBodyHtml(prevQ) {
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
           <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a></div>
+          <div style="margin-top:8px">Acheter : ${buyLinks(r.artiste, r.titre)}</div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
@@ -584,7 +592,7 @@ function wishBodyHtml(prevQ) {
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.prix?`<span class="tag def">${esc(r.prix)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
-          <div style="margin-top:8px">Acheter : <a class="tag" target="_blank" rel="noopener" href="https://www.discogs.com/search/?q=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}&type=release&format=Vinyl" onclick="event.stopPropagation()">Discogs</a> <a class="tag" target="_blank" rel="noopener" href="https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">eBay</a> <a class="tag" target="_blank" rel="noopener" href="https://www.amazon.fr/s?k=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Amazon</a></div>
+          <div style="margin-top:8px">Acheter : ${buyLinks(r.artiste, r.titre)}</div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openWishForm(${i})">Modifier</button>
           <button class="mod" onclick="event.stopPropagation();wishPrice(${i})">Prix</button>
           <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
