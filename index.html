@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.48</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.49</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.48";
+const APPV = "1.0.49";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -458,17 +458,6 @@ async function bestPrice(artiste, titre) {
       if (res2.ok) { const j = await res2.json(); if (j.lowest_price != null && j.lowest_price > 0) cands.push({ val: j.lowest_price, cur: "USD", src: "Discogs vente" }); }
     } catch(e) {}
   }
-  try {
-    const cc = { EUR: "fr", USD: "us", GBP: "gb", CHF: "ch", CAD: "ca" }[getCur()] || "fr";
-    const res3 = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=album&limit=8&country=" + cc, { headers: { "Accept": "application/json" } });
-    if (res3.ok) {
-      const j3 = await res3.json();
-      const key = (artiste||"").toLowerCase().split(/\s+/)[0] || "";
-      const list = j3.results || [];
-      const al = list.find(r => r.collectionPrice > 0 && key && String(r.artistName||"").toLowerCase().includes(key)) || list.find(r => r.collectionPrice > 0) || null;
-      if (al) cands.push({ val: al.collectionPrice, cur: getCur(), src: "iTunes" });
-    }
-  } catch(e) {}
   if (!cands.length) return null;
   let best = null;
   for (const c of cands) {
