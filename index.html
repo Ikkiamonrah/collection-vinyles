@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.38</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.39</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.38";
+const APPV = "1.0.39";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -262,14 +262,14 @@ function renderList() {
       for (const r of records) {
         if (r.prix_val != null && (r.prix_cur || "USD") !== getCur()) {
           const conv = await convert(r.prix_val, r.prix_cur || "USD");
-          if (conv.cur === getCur()) { r.prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); r.prix_val = conv.val; r.prix_cur = conv.cur; ch++; }
+          if (conv.cur === getCur()) { r.prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); r.prix_val = conv.val; r.prix_cur = conv.cur; ch++; }
         }
       }
       fxMigrating = false;
       if (ch) { save(); renderList(); toast("Prix convertis en " + (CURS[getCur()] || getCur())); }
     })();
   }
-  if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${CURS[curTop]||curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
+  if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${CURS[curTop]||curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
   insBody += `<button class="btn sec sm" id="valBtn" style="width:100%;margin-top:10px" onclick="estimateCollection()">Estimer la valeur de la collection (Discogs)</button>`;
   let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${CURS[curTop]||curTop}</b>Valeur</div>`:""}</div>
   <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
@@ -456,7 +456,7 @@ async function wishPrice(i) {
     }
     if (val == null) { toast("Prix indisponible pour cette référence"); return; }
     const conv = await convert(val, srcCur);
-    const txt = (fallback ? "dès " : "") + conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur) + (nbs ? " · " + nbs : "");
+    const txt = (fallback ? "dès " : "") + conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur) + (nbs ? " · " + nbs : "");
     wishes[i] = Object.assign({}, w, { prix: txt, prix_date: new Date().toISOString().slice(0,10) });
     saveWl(); renderWish();
     toast("Prix Discogs : " + txt);
@@ -489,7 +489,7 @@ async function estimateCollection() {
             const res2 = await fetch("https://api.discogs.com/releases/" + d.id, { headers: { "Accept": "application/json", "Authorization": "Discogs token=" + token } });
             if (res2.ok) { const j = await res2.json(); if (j.lowest_price != null) { val = j.lowest_price; cur = "USD"; } }
           }
-          if (val != null) { const conv = await convert(val, cur); records[idx].prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); records[idx].prix_val = conv.val; records[idx].prix_cur = conv.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
+          if (val != null) { const conv = await convert(val, cur); records[idx].prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); records[idx].prix_val = conv.val; records[idx].prix_cur = conv.cur; records[idx].prix_date = new Date().toISOString().slice(0,10); got++; }
         }
       } catch(e) {}
       await new Promise(rs => setTimeout(rs, 2000));
@@ -582,6 +582,7 @@ function renderWish() {
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.prix?`<span class="tag def">${esc(r.prix)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+          <div style="margin-top:8px">Acheter : <a class="tag" target="_blank" rel="noopener" href="https://www.discogs.com/search/?q=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}&type=release&format=Vinyl" onclick="event.stopPropagation()">Discogs</a> <a class="tag" target="_blank" rel="noopener" href="https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">eBay</a> <a class="tag" target="_blank" rel="noopener" href="https://www.amazon.fr/s?k=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Amazon</a></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openWishForm(${i})">Modifier</button>
           <button class="mod" onclick="event.stopPropagation();wishPrice(${i})">Prix</button>
           <button class="mod" onclick="event.stopPropagation();wishToCollection(${i})">Acquis</button>
