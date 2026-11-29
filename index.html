@@ -180,7 +180,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.72</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.73</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -202,7 +202,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.72";
+const APPV = "1.0.73";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1395,6 +1395,7 @@ async function barcodePrefill(code) {
 
 /* ---------- Scanner ---------- */
 let stream = null, detector = null, scanning = false, scanTarget = "collection", torchOn = false, scanNext = false;
+let batchMode = null, batchCount = 0;
 async function startScan(target) {
   scanTarget = target || "collection";
   torchOn = false; scanNext = false;
@@ -1626,6 +1627,7 @@ function openForm(rec = {}) {
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
+    ${batchMode === "coll" && i === null ? `<p class="hint" style="margin:0 0 10px">Saisie par lot · ${batchCount === 0 ? "aucun enregistré" : batchCount + (batchCount > 1 ? " vinyles enregistrés" : " vinyle enregistré")} · appuyez sur Annuler pour terminer.</p>` : ""}
     <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
     <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier la pochette</label>
     <input type="file" id="f_photo" accept="image/*" capture="environment" style="display:none">
@@ -1767,8 +1769,15 @@ function openForm(rec = {}) {
       saveCache();
     }
     if (i !== null) records[i] = rec2; else records.push(rec2);
-    save(); closeModal(); setView("liste"); toast("Vinyle enregistré");
-    if (scanNext) { scanNext = false; startScan("collection"); }
+    save();
+    if (batchMode === "coll" && i === null) {
+      batchCount++;
+      toast(batchCount === 1 ? "1 vinyle enregistré · saisissez le suivant" : batchCount + " vinyles enregistrés · saisissez le suivant");
+      openForm({});
+    } else {
+      closeModal(); setView("liste"); toast("Vinyle enregistré");
+      if (scanNext) { scanNext = false; startScan("collection"); }
+    }
     if (!rec2.cover && rec2.artiste && rec2.titre) {
       const idx = i !== null ? i : records.length - 1;
       (async () => {
@@ -1787,7 +1796,7 @@ function openForm(rec = {}) {
     }
   };
 }
-function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+function closeModal(){ batchMode = null; batchCount = 0; document.getElementById("modal").classList.remove("open"); }
 function toggleDef(){
   const et = document.getElementById("f_et").value;
   document.getElementById("defWrap").style.display = (et === "Usé, bruits de surface") ? "block" : "none";
@@ -2215,9 +2224,14 @@ function renderAddMenu() {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span><b>Ajouter à la wishlist</b><small>Un vinyle que vous recherchez</small></span>
     </button>
+    <button class="addcard" id="add_batch">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="28" height="28"><path d="M4 6h10M4 12h16M4 18h7M17 14l3 3-3 3"/></svg>
+      <span><b>Saisie par lot</b><small>Enregistrer plusieurs vinyles à la suite</small></span>
+    </button>
   </div>`;
   document.getElementById("add_coll").onclick = () => openForm({});
   document.getElementById("add_wish").onclick = () => openWishForm();
+  document.getElementById("add_batch").onclick = () => { batchMode = "coll"; batchCount = 0; openForm({}); };
 }
 
 /* ---------- Assistant IA ---------- */
