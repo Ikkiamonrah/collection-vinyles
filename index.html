@@ -181,7 +181,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.52</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.53</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -199,7 +199,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.52";
+const APPV = "1.0.53";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -667,6 +667,7 @@ function openWishForm(i, pre) {
   const r = isEdit ? wishes[i] : (pre || {});
   let wCover = r.cover || "";
   let wTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
+  const wpxInit = (() => { const m = String(r.prix||"").replace(",", ".").match(/\d+(\.\d+)?/); return m ? m[0].replace(".", ",") : ""; })();
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${isEdit?"Modifier le souhait":"Nouveau souhait"}</h3>
@@ -687,6 +688,7 @@ function openWishForm(i, pre) {
     <div><label>Format</label><select id="w_fo">
       ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
+    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="w_px" value="${esc(wpxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
     <label>Genre</label><input id="w_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
@@ -767,11 +769,20 @@ function openWishForm(i, pre) {
     toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec le souhait");
   };
   document.getElementById("w_save").onclick = () => {
+    let pxTxt = r.prix||"", pxDate = r.prix_date||"";
+    const pxRaw = (document.getElementById("w_px").value||"").trim().replace(/\s+/g, "").replace(",", ".");
+    if (pxRaw) {
+      const px = parseFloat(pxRaw);
+      if (!isNaN(px) && px > 0) {
+        pxDate = new Date().toISOString().slice(0,10);
+        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[getCur()] || getCur());
+      } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
+    }
     const rec = { barcode:document.getElementById("w_bc").value.trim(), artiste:document.getElementById("w_ar").value.trim(), titre:document.getElementById("w_ti").value.trim(),
       annee:document.getElementById("w_an").value.trim(), format:document.getElementById("w_fo").value,
       genre:document.getElementById("w_ge").value.trim(),
       notes:document.getElementById("w_no").value.trim(), cover:wCover, titres:wTitres,
-      prix:r.prix||"", prix_date:r.prix_date||"", ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
+      prix: pxTxt, prix_date: pxDate, ajoute:r.ajoute||new Date().toISOString().slice(0,10) };
     if (!rec.artiste && !rec.titre) { toast("Renseignez au moins l'artiste ou le titre"); return; }
     if (isEdit) wishes[i] = rec; else wishes.push(rec);
     saveWl(); closeModal(); setView("wish"); toast("Souhait enregistré");
@@ -1338,6 +1349,7 @@ function openForm(rec = {}) {
   const r = i !== null ? records[i] : rec;
   formCover = r.cover || "";
   formTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
+  const pxInit = (r.prix_val != null && r.prix_cur === getCur()) ? String(r.prix_val).replace(".", ",") : "";
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
@@ -1358,6 +1370,7 @@ function openForm(rec = {}) {
     <div><label>Format</label><select id="f_fo">
       ${(r.format && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
+    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="f_px" value="${esc(pxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
     <label>État</label><select id="f_et" onchange="toggleDef()">
       ${["","Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].map(f=>`<option ${r.etat===f?"selected":""}>${f}</option>`).join("")}
     </select>
@@ -1449,6 +1462,15 @@ function openForm(rec = {}) {
     toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec la fiche");
   };
   document.getElementById("f_save").onclick = () => {
+    let pxTxt = r.prix||"", pxVal = r.prix_val!=null?r.prix_val:null, pxCur = r.prix_cur||"", pxDate = r.prix_date||"";
+    const pxRaw = (document.getElementById("f_px").value||"").trim().replace(/\s+/g, "").replace(",", ".");
+    if (pxRaw) {
+      const px = parseFloat(pxRaw);
+      if (!isNaN(px) && px > 0) {
+        pxVal = px; pxCur = getCur(); pxDate = new Date().toISOString().slice(0,10);
+        pxTxt = px.toLocaleString("fr-FR", {minimumFractionDigits:2,maximumFractionDigits:2}) + " " + (CURS[pxCur] || pxCur);
+      } else { toast("Prix invalide, utilisez un montant comme 12,50"); return; }
+    }
     const rec2 = { barcode:document.getElementById("f_bc").value.trim(), artiste:document.getElementById("f_ar").value.trim(),
       titre:document.getElementById("f_ti").value.trim(), annee:document.getElementById("f_an").value.trim(),
       format:document.getElementById("f_fo").value, etat:document.getElementById("f_et").value,
@@ -1456,7 +1478,7 @@ function openForm(rec = {}) {
       prete:document.getElementById("f_pr_on").checked ? document.getElementById("f_pr").value.trim() : "",
       defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10),
-      prix: r.prix||"", prix_val: r.prix_val!=null?r.prix_val:null, prix_cur: r.prix_cur||"", prix_date: r.prix_date||"" };
+      prix: pxTxt, prix_val: pxVal, prix_cur: pxCur, prix_date: pxDate };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
     if (i === null && rec2.artiste && rec2.titre) {
       const dk = rec2.artiste.toLowerCase() + "||" + rec2.titre.toLowerCase();
