@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.75</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.76</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.75";
+const APPV = "1.0.76";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -246,6 +246,7 @@ function toggleGh(el) {
 function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); renderList(); }
 function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); renderList(); }
 function setGenreFilter(v){ genreFilter = v; localStorage.setItem("genre_filter", v); renderList(); }
+function toggleFavFilter(){ favFilter = !favFilter; localStorage.setItem("fav_filter", favFilter ? "1" : "0"); renderList(); }
 let themeMode = localStorage.getItem("theme_mode") || "dark";
 function applyTheme(){
   const light = themeMode === "light" || (themeMode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -315,6 +316,7 @@ function renderList() {
       <option value="annee"${listSort==="annee"?" selected":""}>Tri : Année</option>
       <option value="format"${listSort==="format"?" selected":""}>Tri : Format</option>
       <option value="prix"${listSort==="prix"?" selected":""}>Tri : Prix</option>
+      <option value="note"${listSort==="note"?" selected":""}>Tri : Note</option>
     </select>
     <select onchange="setFmtFilter(this.value)" aria-label="Filtre format">
       <option value=""${fmtFilter===""?" selected":""}>Format : tous</option>
@@ -329,7 +331,7 @@ function renderList() {
       ${genreOpts.map(f=>`<option value="${esc(f)}"${genreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div><div id="listBody">`;
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="toggleFavFilter()" style="flex:0 0 auto;padding:7px 10px;font-size:14px;color:#e5484d" title="Filtrer les coups de cœur">${favFilter?"❤":"♡"}</button><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div><div id="listBody">`;
   main.innerHTML = h + listBodyHtml(prevQ) + `</div>`;
 }
 function buyLinks(artiste, titre) {
@@ -341,13 +343,14 @@ function buyLinks(artiste, titre) {
 }
 function listBodyHtml(prevQ) {
   const n = records.length;
-  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)));
+  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)) && (!favFilter || r.fav));
   lastList = list.map(x => x.r);
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
   else if (listSort === "annee") list.sort((a,b) => ((parseInt(a.r.annee)||9999) - (parseInt(b.r.annee)||9999)) || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
   else if (listSort === "format") list.sort((a,b) => String(a.r.format||"").localeCompare(String(b.r.format||""), "fr") || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
   else if (listSort === "prix") list.sort((a,b) => ((typeof a.r.prix_val === "number" ? a.r.prix_val : Infinity) - (typeof b.r.prix_val === "number" ? b.r.prix_val : Infinity)));
+  else if (listSort === "note") list.sort((a,b) => ((b.r.note||0) - (a.r.note||0)) || String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr"));
   const emptyHtml = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><br>${n?"Aucun vinyle ne correspond à la recherche ou aux filtres.":"Aucun vinyle pour l'instant.<br>Scannez un code-barres ou ajoutez une fiche manuellement."}</div>`;
   if (!list.length) return emptyHtml;
   let h = "";
@@ -355,7 +358,7 @@ function listBodyHtml(prevQ) {
     h += `<div class="mosaic">` + list.map(({r, i}) => {
       return `<div class="tile" onclick="openForm({idx:${i}})">
         ${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML=coverPh('mph')">`:`<div class="mph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`}
-        <div class="cap"><b>${esc(r.artiste)}</b>${esc(r.titre)}</div>
+        <div class="cap"><b>${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)}</b>${esc(r.titre)}${r.note?`<br><span style="color:var(--accent)">${"★".repeat(r.note)}</span>`:""}</div>
       </div>`; }).join("") + `</div>`;
   } else if (listMode === "compact") {
     h += list.map(({r, i}) => {
@@ -364,6 +367,7 @@ function listBodyHtml(prevQ) {
         <div style="flex:1;min-width:0">
           <div class="t2">${esc(r.artiste)}</div>
           <div class="s2">${esc(r.titre)}</div>
+          ${r.note?`<div class="s2" style="color:var(--accent)">${"★".repeat(r.note)}${r.fav?" ❤":""}</div>`:(r.fav?`<div class="s2" style="color:#e5484d">❤ Coup de cœur</div>`:"")}
           ${r.prete?`<div class="s2" style="color:var(--def1)">Prêté à ${esc(r.prete)}</div>`:""}
         </div>
       </div>`; }).join("");
@@ -402,6 +406,8 @@ function listBodyHtml(prevQ) {
           ${r.defaut?`<span class="tag def">${esc(r.defaut)}</span>`:""}
           ${r.prete?`<span class="tag def">Prêté à ${esc(r.prete)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
+          ${r.note?`<span class="tag" style="color:var(--accent)">${"★".repeat(r.note)}</span>`:""}
+          ${r.fav?`<span class="tag" style="color:#e5484d;border-color:#e5484d">❤ Coup de cœur</span>`:""}
           <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="mod" onclick="event.stopPropagation();recPrice(${i})">Prix</button>
@@ -1623,6 +1629,13 @@ function cropImage(src, cb) {
 /* ---------- Formulaire ---------- */
 let formCover = "";
 let formTitres = [];
+let formNote = 0, formFav = false, favFilter = localStorage.getItem("fav_filter") === "1";
+function setFormNote(k) { formNote = (formNote === k ? 0 : k); updFormStars(); }
+function toggleFormFav() { formFav = !formFav; updFormStars(); }
+function updFormStars() {
+  for (let k = 1; k <= 5; k++) { const b = document.getElementById("f_st" + k); if (b) { b.textContent = k <= formNote ? "★" : "☆"; b.classList.toggle("sec", k > formNote); } }
+  const f = document.getElementById("f_fav"); if (f) { f.textContent = formFav ? "❤" : "♡"; f.classList.toggle("sec", !formFav); }
+}
 function togglePrete() {
   const on = document.getElementById("f_pr_on").checked;
   document.getElementById("f_pr_wrap").style.display = on ? "block" : "none";
@@ -1634,6 +1647,7 @@ function openForm(rec = {}) {
   const r = i !== null ? records[i] : rec;
   formCover = r.cover || "";
   formTitres = (r.titres && Array.isArray(r.titres)) ? r.titres.slice() : [];
+  formNote = r.note || 0; formFav = !!r.fav;
   const pxInit = (r.prix_val != null && r.prix_cur === getCur()) ? String(Math.round(r.prix_val * 100) / 100).replace(".", ",") : "";
   document.getElementById("modal").classList.add("open");
   document.getElementById("sheet").innerHTML = `
@@ -1670,6 +1684,11 @@ function openForm(rec = {}) {
     <div id="f_pr_wrap" style="display:${r.prete?"block":"none"}"><label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne"></div>
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
+    <label>Note et coup de cœur</label>
+    <div class="row">
+      ${[1,2,3,4,5].map(k=>`<button type="button" class="btn sm${k<=formNote?"":" sec"}" id="f_st${k}" onclick="setFormNote(${k})" style="flex:1;font-size:16px;line-height:1.3;color:var(--accent)">${k<=formNote?"★":"☆"}</button>`).join("")}
+      <button type="button" class="btn sm${formFav?"":" sec"}" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;font-size:16px;line-height:1.3;color:#e5484d">${formFav?"❤":"♡"}</button>
+    </div>
     <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
       <summary>Titres de l'album</summary>
       <div id="f_titres"></div>
@@ -1766,6 +1785,7 @@ function openForm(rec = {}) {
       genre:document.getElementById("f_ge").value.trim(), notes:document.getElementById("f_no").value.trim(),
       prete:document.getElementById("f_pr_on").checked ? document.getElementById("f_pr").value.trim() : "",
       defaut:document.getElementById("f_de").value.trim(), titres: formTitres,
+      note: formNote, fav: formFav,
       cover: formCover, ajoute: r.ajoute || new Date().toISOString().slice(0,10),
       prix: pxTxt, prix_val: pxVal, prix_cur: pxCur, prix_date: pxDate };
     if (!rec2.artiste && !rec2.titre && !rec2.barcode) { toast("Renseignez au moins un champ"); return; }
@@ -2246,14 +2266,14 @@ function renderAddMenu() {
 }
 
 /* ---------- Assistant IA ---------- */
-const AI_CHIPS = ["Que me conseilles-vous d'écouter ce soir ?", "Quels vinyles ai-je prêtés ?", "Quelle est la valeur de ma collection par genre ?", "Mes 5 artistes les plus collectionnés", "Mes ajouts cette année"];
+const AI_CHIPS = ["Que me conseilles-vous d\'écouter ce soir ?", "Quels vinyles ai-je prêtés ?", "Quelle est la valeur de ma collection par genre ?", "Mes 5 artistes les plus collectionnés", "Mes ajouts cette année", "Mes albums les mieux notés", "Mes coups de cœur"];
 let aiHist = [];
 function updIaTab() {
   const b = document.getElementById("tab-ia");
   if (b) b.style.display = localStorage.getItem(MIKEY) ? "" : "none";
 }
 function aiDataSnapshot() {
-  const lines = records.slice(0, 400).map(r => [r.artiste||"", r.titre||"", r.annee||"", r.format||"", r.genre||"", r.etat||"", r.prix_val!=null ? String(r.prix_val) : "", r.prete||""].join("|"));
+  const lines = records.slice(0, 400).map(r => [r.artiste||"", r.titre||"", r.annee||"", r.format||"", r.genre||"", r.etat||"", r.prix_val!=null ? String(r.prix_val) : "", r.prete||"", r.note||"", r.fav?"oui":""].join("|"));
   const wlines = wishes.slice(0, 100).map(r => [r.artiste||"", r.titre||"", r.prix_val!=null ? String(r.prix_val) : ""].join("|"));
   const valSum = records.reduce((s, r) => s + (typeof r.prix_val === "number" ? r.prix_val : 0), 0);
   const gen = {};
@@ -2263,7 +2283,7 @@ function aiDataSnapshot() {
   const dec = {};
   records.forEach(r => { const y = parseInt(r.annee); if (y > 0) { const d = Math.floor(y/10)*10; dec[d] = (dec[d]||0) + 1; } });
   const loans = records.filter(r => r.prete).map(r => [r.artiste||"", r.titre||"", r.prete||""].join("|"));
-  return "COLLECTION (" + records.length + " vinyles, valeur estimée " + Math.round(valSum) + " " + (CURS[getCur()]||getCur()) + ") au format CSV artiste|titre|annee|format|genre|etat|prix|prete :\n" + lines.join("\n")
+  return "COLLECTION (" + records.length + " vinyles, valeur estimée " + Math.round(valSum) + " " + (CURS[getCur()]||getCur()) + ") au format CSV artiste|titre|annee|format|genre|etat|prix|prete|note(1-5)|coup_de_coeur :\n" + lines.join("\n")
     + (records.length > 400 ? "\n(tronqué aux 400 premiers)" : "")
     + "\n\nWISHLIST (" + wishes.length + ") artiste|titre|prix :\n" + wlines.join("\n") + (wishes.length > 100 ? "\n(tronquée aux 100 premiers)" : "")
     + "\n\nTop genres : " + Object.entries(gen).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([g,n])=>g+"("+n+")").join(", ")
@@ -2350,11 +2370,15 @@ function renderStats() {
   const moTotal = months.reduce((s,m)=>s+m.n, 0);
   const artistN = new Set(records.map(r => String(r.artiste||"").trim()).filter(Boolean)).size;
   const loans = records.filter(r => r.prete).length;
-  const statCards = `<div class="statline"><div><b>${records.length}</b>Disques</div><div><b>${artistN}</b>Artistes</div>${pricedTop.length?`<div><b>${fmt2(valSum)}</b>Valeur (${CURS[curTop]||curTop})</div>`:""}<div><b>${loans}</b>Prêts</div></div>`;
+  const rated = records.filter(r => (r.note||0) > 0);
+  const favN = records.filter(r => r.fav).length;
+  const noteAvg = rated.length ? Math.round(rated.reduce((s,r)=>s+r.note,0) * 10 / rated.length) / 10 : 0;
+  const statCards = `<div class="statline"><div><b>${records.length}</b>Disques</div><div><b>${artistN}</b>Artistes</div>${pricedTop.length?`<div><b>${fmt2(valSum)}</b>Valeur (${CURS[curTop]||curTop})</div>`:""}<div><b>${loans}</b>Prêts</div></div>${(favN||rated.length)?`<div class="statline"><div><b>${favN}</b>Coups de cœur</div>${rated.length?`<div><b>${noteAvg.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})}</b>Note moyenne</div>`:""}</div>`:""}`;
   main.innerHTML = `<h3 style="margin:4px 0 2px">Statistiques</h3>
     <div class="statswrap">
     ${statCards}
     ${artKeys.length?`<div class="statcard"><div class="ins-h">Top artistes</div>${stBar(artKeys.map(a=>[a,art[a]]), v=>v)}</div>`:""}
+    ${rated.length?`<div class="statcard"><div class="ins-h">Meilleurs albums</div>${rated.slice().sort((a,b)=>b.note-a.note||String(a.artiste||"").localeCompare(String(b.artiste||""),"fr")).slice(0,8).map(r=>`<div class="trk">${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)} · ${esc(r.titre)}<span style="float:right;color:var(--accent)">${"★".repeat(r.note)}</span></div>`).join("")}</div>`:""}
     ${genKeys.length?`<div class="statcard"><div class="ins-h">Par genre</div>${stBar(genKeys.map(g=>[g,gen[g]]), v=>v)}</div>`:""}
     ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}</div>`:""}
     ${decKeys.length?`<div class="statcard"><div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}</div>`:""}
