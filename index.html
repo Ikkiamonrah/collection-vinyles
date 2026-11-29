@@ -168,7 +168,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.37</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.38</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -186,7 +186,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.37";
+const APPV = "1.0.38";
 let view = "liste";
 let records = JSON.parse(localStorage.getItem(LS) || "[]");
 let bcCache = JSON.parse(localStorage.getItem(BCKEY) || "{}");
@@ -255,6 +255,20 @@ function renderList() {
   const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || "USD";
   const pricedTop = priced.filter(r => (r.prix_cur || "USD") === curTop);
   const valSum = pricedTop.reduce((s,r)=>s+r.prix_val, 0);
+  if (priced.length && !fxMigrating && priced.some(r => (r.prix_cur || "USD") !== getCur())) {
+    fxMigrating = true;
+    (async () => {
+      let ch = 0;
+      for (const r of records) {
+        if (r.prix_val != null && (r.prix_cur || "USD") !== getCur()) {
+          const conv = await convert(r.prix_val, r.prix_cur || "USD");
+          if (conv.cur === getCur()) { r.prix = conv.val.toLocaleString("fr-FR", {minimumFractionDigits:2}) + " " + (CURS[conv.cur] || conv.cur); r.prix_val = conv.val; r.prix_cur = conv.cur; ch++; }
+        }
+      }
+      fxMigrating = false;
+      if (ch) { save(); renderList(); toast("Prix convertis en " + (CURS[getCur()] || getCur())); }
+    })();
+  }
   if (pricedTop.length) insBody += `<div class="ins-h">Valeur (Discogs, ${CURS[curTop]||curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
   insBody += `<button class="btn sec sm" id="valBtn" style="width:100%;margin-top:10px" onclick="estimateCollection()">Estimer la valeur de la collection (Discogs)</button>`;
   let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${CURS[curTop]||curTop}</b>Valeur</div>`:""}</div>
@@ -349,7 +363,7 @@ function renderList() {
           ${r.prix?`<span class="tag def">≈ ${esc(r.prix)}</span>`:""}
           ${r.genre?`<span class="tag">${esc(r.genre)}</span>`:""}
           ${r.notes?`<span class="tag">${esc(r.notes)}</span>`:""}
-          <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a> <a class="tag" target="_blank" rel="noopener" href="https://open.spotify.com/search/${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Spotify</a> <a class="tag" target="_blank" rel="noopener" href="https://www.deezer.com/search/${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">Deezer</a></div>
+          <div style="margin-top:8px">Écouter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([r.artiste,r.titre].filter(Boolean).join(" "))}" onclick="event.stopPropagation()">YouTube</a> <button class="tag" style="border:none;cursor:pointer;font-family:inherit" onclick="event.stopPropagation();listenTo('spotify',${i})">Spotify</button> <button class="tag" style="border:none;cursor:pointer;font-family:inherit" onclick="event.stopPropagation();listenTo('deezer',${i})">Deezer</button></div>
           <div style="margin-top:8px"><button class="mod" onclick="event.stopPropagation();openForm({idx:${i}})">Modifier</button>
           <button class="del" onclick="event.stopPropagation();delRec(${i})">Supprimer</button></div>
         </div>
@@ -363,27 +377,32 @@ function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); s
 /* ---------- Surprise et prix Discogs ---------- */
 const CURS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF", CAD: "CAD" };
 const getCur = () => localStorage.getItem("currency") || "EUR";
+let fxMigrating = false;
 async function convert(amount, from) {
   const to = getCur();
   if (amount == null || from === to || !from) return { val: amount, cur: to };
   let cache = null;
-  try { cache = JSON.parse(localStorage.getItem("fx_cache_v1") || "null"); } catch(e) {}
+  try { cache = JSON.parse(localStorage.getItem("fx_cache_v2") || "null"); } catch(e) {}
   const today = new Date().toISOString().slice(0,10);
-  if (!cache || cache.date !== today || !cache.rates[from]) {
+  if (!cache || cache.date !== today || cache.base !== to || !cache.rates[from]) {
+    let rate = null;
     try {
-      const res = await fetch("https://api.frankfurter.app/latest?from=" + from + "&to=" + to, { headers: { "Accept": "application/json" } });
-      if (res.ok) {
-        const j = await res.json();
-        const rate = j.rates && j.rates[to];
-        if (rate) {
-          cache = { date: today, rates: Object.assign({}, cache && cache.rates ? cache.rates : {}, {}) };
-          cache.rates[from] = rate;
-          localStorage.setItem("fx_cache_v1", JSON.stringify(cache));
-        }
-      }
+      const res = await fetch("https://open.er-api.com/v6/latest/" + from, { headers: { "Accept": "application/json" } });
+      if (res.ok) { const j = await res.json(); if (j && j.rates && j.rates[to] != null) rate = j.rates[to]; }
     } catch(e) {}
+    if (rate == null) {
+      try {
+        const res2 = await fetch("https://api.frankfurter.dev/v1/latest?base=" + from + "&symbols=" + to, { headers: { "Accept": "application/json" } });
+        if (res2.ok) { const j2 = await res2.json(); if (j2 && j2.rates && j2.rates[to] != null) rate = j2.rates[to]; }
+      } catch(e) {}
+    }
+    if (rate != null) {
+      cache = { date: today, base: to, rates: (cache && cache.base === to && cache.rates) ? Object.assign({}, cache.rates) : {} };
+      cache.rates[from] = rate;
+      localStorage.setItem("fx_cache_v2", JSON.stringify(cache));
+    }
   }
-  const rate = cache && cache.rates && cache.rates[from];
+  const rate = cache && cache.base === to && cache.rates && cache.rates[from];
   if (rate) return { val: amount * rate, cur: to };
   return { val: amount, cur: from };
 }
@@ -393,6 +412,22 @@ function surprise() {
   const r = pool[Math.floor(Math.random() * pool.length)];
   openForm({ idx: records.indexOf(r) });
   toast("Surprise : " + [r.artiste, r.titre].filter(Boolean).join(" - "));
+}
+function listenTo(svc, i) {
+  const r = records[i] || {};
+  const q = [r.artiste, r.titre].filter(Boolean).join(" ");
+  if (!q) { toast("Artiste ou titre manquant"); return; }
+  const enc = encodeURIComponent(q);
+  const web = svc === "spotify" ? "https://open.spotify.com/search/" + enc : "https://www.deezer.com/search/" + enc;
+  const scheme = svc === "spotify" ? "spotify:search:" + q : "deezer://www.deezer.com/search/" + enc;
+  let opened = false;
+  const onHide = () => { opened = true; };
+  document.addEventListener("visibilitychange", onHide);
+  try { location.href = scheme; } catch(e) {}
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!opened) { const w = window.open(web, "_blank"); if (!w) location.href = web; }
+  }, 1100);
 }
 async function wishPrice(i) {
   const w = wishes[i];
