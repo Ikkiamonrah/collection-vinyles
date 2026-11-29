@@ -1,4 +1,4 @@
-const CACHE = "vinyles-v66";
+const CACHE = "vinyles-v67";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 self.addEventListener("install", e => {
