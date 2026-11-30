@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.81</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.82</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.81";
+const APPV = "1.0.82";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2111,20 +2111,78 @@ function dl(blob, name){ const a=document.createElement("a"); a.href=URL.createO
 
 /* ---------- Menu d'ajout ---------- */
 let suggList = [], suggPool = [], suggPoolDate = 0, suggShown = new Set(), suggBusy = false;
+function aiSuggAvail() {
+  if (localStorage.getItem(MIKEY)) return "mistral";
+  if (localStorage.getItem(GIKEY)) return "gemini";
+  return "";
+}
+async function aiSuggest(mode) {
+  const prompt = "Tu es un conseiller musical expert pour un collectionneur de vinyles.\n\n" + aiDataSnapshot() + "\n\nPropose exactement 5 albums studio sortis en vinyle, tous absents de sa collection ET de sa wishlist (jamais le même couple artiste/album). Choisis des albums cohérents avec ses genres et artistes préférés : deux ou trois références marquantes du registre, le reste en découvertes pertinentes et variées. Réponds UNIQUEMENT par un objet JSON valide de la forme {\"suggestions\":[{\"artiste\":\"\",\"titre\":\"\",\"annee\":\"\",\"genre\":\"\",\"raison\":\"\"}]} où raison est une justification courte en français (12 mots maximum).";
+  let txt = "";
+  if (mode === "mistral") {
+    const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + localStorage.getItem(MIKEY) },
+      body: JSON.stringify({ model: "mistral-small-latest", temperature: 0.9, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] })
+    });
+    if (!res.ok) throw new Error("mistral " + res.status);
+    const j = await res.json();
+    txt = String((((j.choices||[])[0]||{}).message||{}).content || "");
+  } else {
+    let status = 0;
+    for (const gm of ["gemini-2.0-flash", "gemini-flash-latest"]) {
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + gm + ":generateContent?key=" + encodeURIComponent(localStorage.getItem(GIKEY)), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: "application/json" } })
+        });
+        status = res.status;
+        if (!res.ok) continue;
+        const j = await res.json();
+        const parts = ((((j.candidates||[])[0]||{}).content)||{}).parts || [];
+        txt = parts.map(p => String(p.text||"")).join("");
+        if (txt.trim()) break;
+      } catch(e) {}
+    }
+    if (!txt.trim()) throw new Error("gemini " + status);
+  }
+  let data = null;
+  const s0 = txt.indexOf("{"), s1 = txt.lastIndexOf("}");
+  if (s0 >= 0 && s1 > s0) { try { data = JSON.parse(txt.slice(s0, s1 + 1)); } catch(e) {} }
+  if (!data) throw new Error("json");
+  const arr = data.suggestions || data.liste || (Array.isArray(data) ? data : []);
+  const normK = s => String(s||"").toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, "");
+  const known = new Set();
+  records.concat(wishes).forEach(x => { const k = normK(x.artiste) + "|" + normK(x.titre); if (k !== "|") known.add(k); });
+  const out = [], seen = new Set();
+  arr.forEach(o => {
+    const a = String((o && o.artiste) || "").trim(), t = String((o && o.titre) || "").trim();
+    if (!a || !t) return;
+    const k = normK(a) + "|" + normK(t);
+    if (known.has(k) || seen.has(k)) return;
+    seen.add(k);
+    out.push({ artiste: a, titre: t, annee: String((o && o.annee) || "").trim().slice(0, 4), genre: String((o && o.genre) || "").trim(), cover: "", raison: String((o && o.raison) || "").trim().slice(0, 120) });
+  });
+  return out.slice(0, 5);
+}
 async function renderSuggest() {
   if (suggBusy) return;
   suggBusy = true;
   try {
+  const aiMode = aiSuggAvail();
   const main = document.getElementById("main");
   if (!records.length && !wishes.length) {
     main.innerHTML = `<div class="empty">Ajoutez d'abord des vinyles \u00e0 votre collection<br>pour recevoir des suggestions d'achat.</div>`;
     return;
   }
   main.innerHTML = `<h3 style="margin:4px 0 2px">Suggestions d'achat</h3>
-    <p class="hint">Cinq vinyles propos\u00e9s d'apr\u00e8s les artistes et genres de votre collection et de votre wishlist, absents de vos listes.</p>
+    ${aiMode?`<p class="hint">Cinq vinyles proposés par l'IA (${aiMode==="mistral"?"Mistral AI":"Gemini"}) d'après votre collection et votre wishlist, absents de vos listes ; en cas d'échec, les suggestions classiques sont utilisées.</p>`:`<p class="hint">Cinq vinyles proposés d'après les artistes et genres de votre collection et de votre wishlist, absents de vos listes.</p>`}
     <div class="row" style="margin-bottom:12px"><button class="btn sec sm" onclick="renderSuggest()">Autres suggestions</button></div>
     <div id="suggBody"><div class="empty">Recherche des suggestions...</div></div>`;
-  const list = await suggestPool();
+  let list = null;
+  if (aiMode) { try { list = await aiSuggest(aiMode); } catch(e) { list = null; } }
+  if (!list || !list.length) list = await suggestPool();
   const body = document.getElementById("suggBody");
   if (!body) return;
   suggList = list;
@@ -2135,6 +2193,7 @@ async function renderSuggest() {
       <div class="body">
         <div class="t">${esc(s.artiste || "Artiste inconnu")} \u2014 ${esc(s.titre)}</div>
         ${[s.annee, s.genre].filter(Boolean).length?`<div class="s">${esc([s.annee, s.genre].filter(Boolean).join(" \u00b7 "))}</div>`:""}
+        ${s.raison?`<div class="s" style="opacity:.8">${esc(s.raison)}</div>`:""}
         <div style="margin-top:8px"><button class="mod" onclick="suggAdd(${i})">Ajouter \u00e0 la wishlist</button></div>
         <div style="margin-top:8px">\u00c9couter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([s.artiste, s.titre].filter(Boolean).join(" "))}">YouTube</a></div>
       </div>
