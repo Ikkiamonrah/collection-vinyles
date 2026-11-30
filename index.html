@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.77</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.78</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.77";
+const APPV = "1.0.78";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -247,6 +247,10 @@ function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); 
 function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); renderList(); }
 function setGenreFilter(v){ genreFilter = v; localStorage.setItem("genre_filter", v); renderList(); }
 function toggleFavFilter(){ favFilter = !favFilter; localStorage.setItem("fav_filter", favFilter ? "1" : "0"); renderList(); }
+let collFbar = localStorage.getItem("coll_fbar") === "1";
+let wishFbar = localStorage.getItem("wish_fbar") === "1";
+function toggleCollFbar(){ collFbar = !collFbar; localStorage.setItem("coll_fbar", collFbar ? "1" : "0"); renderList(); }
+function toggleWishFbar(){ wishFbar = !wishFbar; localStorage.setItem("wish_fbar", wishFbar ? "1" : "0"); renderWish(); }
 let themeMode = localStorage.getItem("theme_mode") || "dark";
 function applyTheme(){
   const light = themeMode === "light" || (themeMode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -308,8 +312,9 @@ function renderList() {
     <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
     <button class="${listMode==="mosaic"?"act":""}" onclick="setListMode('mosaic')">Mosa\u00efque</button>
     <button class="${listMode==="groupe"?"act":""}" onclick="setListMode('groupe')">Groupes</button>
+    <button class="${collFbar?"act":""}" onclick="toggleCollFbar()" title="Tris et filtres" style="flex:0 0 auto;padding:7px 10px" aria-label="Tris et filtres"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg></button>
   </div>
-  <div class="fbar fbar4">
+  <div class="fbar fbar4" style="display:${collFbar?"":"none"}">
     <select onchange="setSort(this.value)" aria-label="Tri">
       <option value="recent"${listSort==="recent"?" selected":""}>Tri : Récents</option>
       <option value="artiste"${listSort==="artiste"?" selected":""}>Tri : Artiste</option>
@@ -589,8 +594,9 @@ function renderWish() {
     <button class="${wishMode==="detail"?"act":""}" onclick="setWishMode('detail')">Détails</button>
     <button class="${wishMode==="mosaic"?"act":""}" onclick="setWishMode('mosaic')">Mosaïque</button>
     <button class="${wishMode==="groupe"?"act":""}" onclick="setWishMode('groupe')">Groupes</button>
+    <button class="${wishFbar?"act":""}" onclick="toggleWishFbar()" title="Tris et filtres" style="flex:0 0 auto;padding:7px 10px" aria-label="Tris et filtres"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/></svg></button>
   </div>
-  <div class="fbar">
+  <div class="fbar" style="display:${wishFbar?"":"none"}">
     <select onchange="setWishSort(this.value)" aria-label="Tri des souhaits">
       <option value="recent"${wishSort==="recent"?" selected":""}>Tri : Récents</option>
       <option value="artiste"${wishSort==="artiste"?" selected":""}>Tri : Artiste</option>
@@ -2344,7 +2350,6 @@ function renderStats() {
     main.innerHTML = `<h3 style="margin:4px 0 2px">Statistiques</h3><div class="empty">Ajoutez des vinyles à votre collection<br>pour visualiser les statistiques.</div>`;
     return;
   }
-  const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   const priced = records.filter(r => r.prix_val != null);
   const curCnt = {}; priced.forEach(r => { const c = r.prix_cur || "USD"; curCnt[c] = (curCnt[c]||0)+1; });
   const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || getCur();
@@ -2365,11 +2370,6 @@ function renderStats() {
   const artKeys = Object.keys(art).sort((a,b)=>art[b]-art[a]||a.localeCompare(b,"fr")).slice(0,8);
   const fmt = {}; records.forEach(r => { const f = String(r.format||"").trim(); if (f) fmt[f] = (fmt[f]||0)+1; });
   const fmtKeys = Object.keys(fmt).sort((a,b)=>fmt[b]-fmt[a]).slice(0,6);
-  const now = new Date();
-  const months = [];
-  for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth()-k, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), n: 0 }); }
-  records.forEach(r => { const a = String(r.ajoute||""); const y = parseInt(a.slice(0,4)), mo = parseInt(a.slice(5,7)) - 1; const s = months.find(x => x.y === y && x.m === mo); if (s) s.n++; });
-  const moTotal = months.reduce((s,m)=>s+m.n, 0);
   const artistN = new Set(records.map(r => String(r.artiste||"").trim()).filter(Boolean)).size;
   const loans = records.filter(r => r.prete).length;
   const rated = records.filter(r => (r.note||0) > 0);
@@ -2385,8 +2385,6 @@ function renderStats() {
     ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}</div>`:""}
     ${decKeys.length?`<div class="statcard"><div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}</div>`:""}
     ${fmtKeys.length?`<div class="statcard"><div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}</div>`:""}
-    <div class="statcard"><div class="ins-h">Ajouts par mois</div>
-    ${moTotal?stBar(months.map(m=>[MOIS[m.m]+" "+String(m.y).slice(2), m.n]), v=>v):`<div class="ins-note">Aucun ajout enregistré sur les 12 derniers mois. La date d\'ajout est renseignée automatiquement pour les nouveaux vinyles.</div>`}</div>
     <p class="hint" style="margin:0">Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>
     </div>`;
 }
