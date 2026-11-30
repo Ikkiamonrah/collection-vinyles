@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.80</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.81</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.80";
+const APPV = "1.0.81";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2388,7 +2388,7 @@ function renderStats() {
     ${artKeys.length?`<div class="statcard"><div class="ins-h">Top artistes</div>${stBar(artKeys.map(a=>[a,art[a]]), v=>v)}</div>`:""}
     ${genKeys.length?`<div class="statcard"><div class="ins-h">Par genre</div>${stBar(genKeys.map(g=>[g,gen[g]]), v=>v)}</div>`:""}
     ${decKeys.length?`<div class="statcard"><div class="ins-h">Par décennie</div>${stBar(decKeys.map(d=>[d+"s",dec[d]]), v=>v)}</div>`:""}
-    ${rated.length?`<div class="statcard"><div class="ins-h">Meilleurs albums</div>${rated.slice().sort((a,b)=>b.note-a.note||String(a.artiste||"").localeCompare(String(b.artiste||""),"fr")).slice(0,8).map(r=>`<div class="trk">${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)} · ${esc(r.titre)}<span style="float:right;color:var(--accent)">${"★".repeat(r.note)}</span></div>`).join("")}</div>`:""}
+    ${rated.length?`<div class="statcard"><div class="ins-h">Albums mieux notés (top 10)</div>${rated.slice().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||b.note-a.note||String(a.artiste||"").localeCompare(String(b.artiste||""),"fr")).slice(0,10).map(r=>`<div class="trk">${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)} · ${esc(r.titre)}<span style="float:right;color:var(--accent)">${"★".repeat(r.note)}</span></div>`).join("")}</div>`:""}
     ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}</div>`:""}
     ${fmtKeys.length?`<div class="statcard"><div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}</div>`:""}
     <button class="btn sec sm" id="valBtn" style="width:100%;margin:10px 0 0" onclick="estimateCollection()">Estimer la valeur de la collection</button>
