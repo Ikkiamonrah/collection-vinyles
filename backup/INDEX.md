@@ -7,6 +7,9 @@ Ce dossier contient des copies de référence, numérotées par indice, des fich
 | Indice | Version | Date | Commit | Contenu |
 | --- | --- | --- | --- | --- |
 | 1 | 1.0.87 | 30 novembre 2026 | `0ac3774` | index.html (173 773 octets), sw.js (1 228 octets, cache vinyles-v88), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
+| 2 | 1.0.88 | 30 novembre 2026 | `667d9e1` | index.html (173 773 octets), sw.js (1 228 octets, cache vinyles-v88), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
+
+Note : à compter de la version 1.0.88, le numéro de version et le numéro de cache sont alignés (version 1.0.NN, cache vinyles-vNN) et avancent de concert à chaque publication.
 
 ## Contenu d'un indice
 
