@@ -177,6 +177,47 @@
   .mosaic .tile .mph { width:100%; aspect-ratio:1/1; background:var(--phbg); display:flex; align-items:center; justify-content:center; color:var(--phic); }
   .mosaic .tile .cap { padding:7px 8px 9px; font-size:11px; line-height:1.4; color:var(--muted); }
   .mosaic .tile .cap b { display:block; font-weight:600; font-size:12px; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* ---------- Responsive ---------- */
+  /* Tablette */
+  @media (min-width: 768px) {
+    .wrap { max-width: 760px; padding: 18px 22px; }
+    .mosaic { grid-template-columns: repeat(4, 1fr); }
+  }
+  /* PC : barre laterale, contenu large, statistiques sur deux colonnes */
+  @media (min-width: 1100px) {
+    .wrap { max-width: 1080px; padding: 22px 28px; }
+    .mosaic { grid-template-columns: repeat(6, 1fr); }
+    .statswrap { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+    .statswrap .statline, .statswrap .hint, .statswrap #valBtn { grid-column: 1 / -1; }
+    nav { left: 0; right: auto; top: 0; bottom: 0; width: 168px; flex-direction: column;
+      justify-content: flex-start; gap: 4px; padding: 14px 10px;
+      border-top: none; border-right: 1px solid var(--line); }
+    nav button { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 10px;
+      font-size: 12.5px; padding: 11px 12px; border-radius: 10px; }
+    nav button.act { background: rgba(139,92,246,.16); }
+    nav button svg { width: 20px; height: 20px; }
+    body { padding: 0 0 16px 168px; }
+    header { padding: 10px 18px; }
+    .toast { bottom: 24px; }
+  }
+  /* Smartphone paysage : barre laterale compacte */
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 1099px) {
+    .wrap { max-width: 760px; padding: 10px 14px; }
+    .mosaic { grid-template-columns: repeat(4, 1fr); }
+    nav { left: 0; right: auto; top: 0; bottom: 0; width: 64px; flex-direction: column;
+      border-top: none; border-right: 1px solid var(--line);
+      padding-bottom: 0; padding-left: env(safe-area-inset-left); }
+    nav button { font-size: 9.5px; padding: 6px 0 7px; gap: 2px; }
+    nav button svg { width: 18px; height: 18px; }
+    body { padding: 0 0 8px calc(64px + env(safe-area-inset-left)); }
+    header { padding: 8px 12px; }
+    .empty { padding: 18px 14px; }
+    .toast { bottom: 14px; }
+  }
+  /* Curseur precis (PC) : survol des cartes */
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover { border-color: var(--accent); }
+  }
 </style>
 </head>
 <body>
@@ -189,7 +230,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.85</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.86</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +254,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.85";
+const APPV = "1.0.86";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
