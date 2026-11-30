@@ -37,6 +37,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Albums les mieux notés (top 10, coups de cœur en tête de liste)
 - Valeur estimée de la collection, globale et par genre (via Discogs)
 - Bouton d'estimation automatique des prix de toute la collection
+- Statistiques interactives : un appui sur un artiste, un genre, une décennie ou un format filtre la collection en conséquence (pastille de filtre au-dessus de la liste, révocable d'un appui)
 
 ### Suggestions d'achat
 - Si une clé IA (Mistral AI ou Gemini) est configurée : cinq propositions générées par l'IA à partir de vos goûts (genres, artistes, coups de cœur), avec justification, absentes de votre collection et de votre wishlist
@@ -81,8 +82,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.89
+Version actuelle : 1.0.90
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.89, cache vinyles-v89) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.90, cache vinyles-v90) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
