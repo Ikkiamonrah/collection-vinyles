@@ -1,0 +1,28 @@
+# Sauvegardes indicées de l'application Vinyle Collection
+
+Ce dossier contient des copies de référence, numérotées par indice, des fichiers de l'application publiée sur GitHub Pages. Chaque indice fige l'état complet des fichiers texte de l'application au moment d'une publication.
+
+## Table des indices
+
+| Indice | Version | Date | Commit | Contenu |
+| --- | --- | --- | --- | --- |
+| 1 | 1.0.87 | 30 novembre 2026 | `0ac3774` | index.html (173 773 octets), sw.js (1 228 octets, cache vinyles-v88), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
+
+## Contenu d'un indice
+
+- `index.html` : l'application complète (HTML, CSS et JavaScript dans un seul fichier).
+- `sw.js` : service worker de la version correspondante.
+- `manifest.webmanifest` : manifeste PWA.
+- `favicon.svg` : icône vectorielle.
+
+Les icônes binaires (`icon-192.png`, `icon-512.png`) n'ont jamais été modifiées depuis la publication initiale ; elles ne sont pas dupliquées ici et restent disponibles à la racine du dépôt.
+
+## Procédure de restauration
+
+1. Copier les fichiers de l'indice choisi à la racine du dépôt (chemins identiques).
+2. Incrémenter le numéro de cache dans `sw.js` (`vinyles-vNN`) afin de forcer la mise à jour chez les utilisateurs.
+3. Publier sur la branche `main` : GitHub Pages déploie automatiquement.
+
+## Historique complet
+
+L'historique Git de la branche `main` conserve également toutes les révisions de tous les fichiers, y compris binaires ; les indices de ce dossier fournissent un accès direct et documenté aux états de référence.
