@@ -189,15 +189,15 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.79</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.80</footer>
 
 <nav>
   <button data-v="liste" class="act">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Collection</button>
-  <button data-v="ajout">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Ajouter</button>
   <button data-v="wish">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Wishlist</button>
+  <button data-v="ajout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Ajouter</button>
   <button data-v="stats">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg>Stats</button>
   <button data-v="sugg">
@@ -211,9 +211,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", BCKEY = "bc_cache_v1";
+const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.79";
+const APPV = "1.0.80";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -234,7 +234,6 @@ function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); renderL
 let fmtFilter = localStorage.getItem("fmt_filter") || "";
 let etatFilter = localStorage.getItem("etat_filter") || "";
 let genreFilter = localStorage.getItem("genre_filter") || "";
-let insOpen = false;
 let ghClosed = new Set();
 let lastList = [];
 function toggleGh(el) {
@@ -272,18 +271,6 @@ function renderList() {
   const fmtOpts = [...new Set(records.map(r=>r.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
   const etatOpts = ["Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].filter(v=>records.some(r=>r.etat===v));
   const genreOpts = [...new Set(records.flatMap(r=>String(r.genre||"").split(",").map(g=>g.trim())).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
-  const dec = {};
-  records.forEach(r => { const y = parseInt(r.annee); if (y > 0) { const d = Math.floor(y/10)*10; dec[d] = (dec[d]||0)+1; } });
-  const decKeys = Object.keys(dec).sort((a,b)=>a-b);
-  const decMax = decKeys.length ? Math.max(...decKeys.map(k=>dec[k])) : 1;
-  const gen = {};
-  records.forEach(r => String(r.genre||"").split(",").forEach(g => { g = g.trim(); if (g) gen[g] = (gen[g]||0)+1; }));
-  const genKeys = Object.keys(gen).sort((a,b)=>gen[b]-gen[a]||a.localeCompare(b,"fr")).slice(0,10);
-  const genMax = genKeys.length ? Math.max(...genKeys.map(k=>gen[k])) : 1;
-  let insBody = "";
-  if (decKeys.length) insBody += `<div class="ins-h">Par décennie</div>` + decKeys.map((k,i)=>`<div class="ibar"><span>${k}s</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,decKeys.length-1))};width:${Math.round(dec[k]*100/decMax)}%"></div></div><b>${dec[k]}</b></div>`).join("");
-  if (genKeys.length) insBody += `<div class="ins-h">Par genre</div>` + genKeys.map((g,i)=>`<div class="ibar"><span>${esc(g)}</span><div class="ibar-t"><div class="ibar-f" style="--h:${Math.round(262 - 72*i/Math.max(1,genKeys.length-1))};width:${Math.round(gen[g]*100/genMax)}%"></div></div><b>${gen[g]}</b></div>`).join("");
-  if (!insBody) insBody = `<div class="ins-note">Renseignez les années et les genres de vos vinyles pour visualiser la répartition.</div>`;
   const priced = records.filter(r => r.prix_val != null);
   const curCnt = {}; priced.forEach(r => { const c = r.prix_cur || "USD"; curCnt[c] = (curCnt[c]||0) + 1; });
   const curTop = Object.keys(curCnt).sort((a,b)=>curCnt[b]-curCnt[a])[0] || "USD";
@@ -303,10 +290,7 @@ function renderList() {
       if (ch) { save(); renderList(); toast("Prix convertis en " + (CURS[getCur()] || getCur())); }
     })();
   }
-  if (pricedTop.length) insBody += `<div class="ins-h">Valeur estimée (${CURS[curTop]||curTop})</div><div class="ins-note">Total estimé : <b>${valSum.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · Moyenne par vinyle : <b>${(valSum/pricedTop.length).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})} ${CURS[curTop]||curTop}</b> · ${pricedTop.length} vinyle(s) estimé(s)</div>`;
-  insBody += `<button class="btn sec sm" id="valBtn" style="width:100%;margin-top:10px" onclick="estimateCollection()">Estimer la valeur de la collection</button>`;
   let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${CURS[curTop]||curTop}</b>Valeur</div>`:""}</div>
-  <details class="ins"${insOpen?" open":""} ontoggle="insOpen=this.open"><summary>Répartition par décennie et par genre</summary>${insBody}</details>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
     <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
@@ -546,7 +530,8 @@ async function estimateCollection() {
       await new Promise(rs => setTimeout(rs, 3000));
     }
   } finally {
-    save(); if (view === "liste") renderList();
+    save(); if (view === "liste") renderList(); else if (view === "stats") renderStats();
+    if (btn) { btn.disabled = false; btn.textContent = "Estimer la valeur de la collection"; }
     if (limited) toast("Estimation interrompue : limite Discogs atteinte, relancez dans une minute");
     else toast(got ? "Prix le moins cher estim\u00e9 pour " + got + " vinyle(s) sur " + records.length : "Aucun prix trouv\u00e9 ; v\u00e9rifiez le jeton Discogs ou les titres des albums");
   }
@@ -1861,6 +1846,11 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_msave">Enregistrer la clé</button>
     <button class="btn sec sm" id="s_mtest">Tester</button></div>
     <p class="hint">Créez une clé sur console.mistral.ai pour activer l'identification des pochettes par IA (bouton « Identifier avec l'IA »). La clé reste stockée uniquement sur votre appareil.</p>
+    <label style="margin-top:14px">Clé IA Gemini (facultative)</label>
+    <input id="s_gemini" type="password" value="${esc(localStorage.getItem(GIKEY)||"")}" placeholder="Collez votre clé API Gemini ici">
+    <div class="row"><button class="btn sm" id="s_gsave">Enregistrer la clé</button>
+    <button class="btn sec sm" id="s_gtest">Tester</button></div>
+    <p class="hint">Créez une clé sur aistudio.google.com (Get API key) pour activer les services Gemini. La clé reste stockée uniquement sur votre appareil.</p>
     <label>Devise des prix</label>
     <select id="s_cur">
       <option value="EUR"${getCur()==="EUR"?" selected":""}>Euro (€)</option>
@@ -1940,6 +1930,22 @@ document.getElementById("btnSet").onclick = () => {
       else if (res.status === 401) toast("Clé invalide");
       else toast("Réponse Mistral : " + res.status);
     } catch(e) { toast("Connexion à Mistral impossible"); }
+  };
+  document.getElementById("s_gsave").onclick = () => {
+    const v = document.getElementById("s_gemini").value.trim();
+    if (v) localStorage.setItem(GIKEY, v); else localStorage.removeItem(GIKEY);
+    toast(v ? "Clé Gemini enregistrée" : "Clé supprimée");
+  };
+  document.getElementById("s_gtest").onclick = async () => {
+    const v = document.getElementById("s_gemini").value.trim();
+    if (!v) { toast("Renseignez d'abord la clé"); return; }
+    localStorage.setItem(GIKEY, v);
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(v));
+      if (res.ok) toast("Clé valide, Gemini opérationnel");
+      else if (res.status === 401 || res.status === 403) toast("Clé invalide");
+      else toast("Réponse Gemini : " + res.status);
+    } catch(e) { toast("Connexion à Gemini impossible"); }
   };
   document.querySelectorAll("#themeBar button").forEach(b => {
     b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
@@ -2385,6 +2391,7 @@ function renderStats() {
     ${rated.length?`<div class="statcard"><div class="ins-h">Meilleurs albums</div>${rated.slice().sort((a,b)=>b.note-a.note||String(a.artiste||"").localeCompare(String(b.artiste||""),"fr")).slice(0,8).map(r=>`<div class="trk">${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)} · ${esc(r.titre)}<span style="float:right;color:var(--accent)">${"★".repeat(r.note)}</span></div>`).join("")}</div>`:""}
     ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px")}</div>`:""}
     ${fmtKeys.length?`<div class="statcard"><div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v)}</div>`:""}
+    <button class="btn sec sm" id="valBtn" style="width:100%;margin:10px 0 0" onclick="estimateCollection()">Estimer la valeur de la collection</button>
     <p class="hint" style="margin:0">Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>
     </div>`;
 }
