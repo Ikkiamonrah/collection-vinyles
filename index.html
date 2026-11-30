@@ -239,7 +239,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.90</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.91</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -263,7 +263,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.90";
+const APPV = "1.0.91";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1932,7 +1932,7 @@ document.getElementById("btnSet").onclick = () => {
     <div class="setlist">
       <div class="setrow" id="sc_exp">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <div class="sr-t"><b>Exporter la sauvegarde</b><span>Fichier JSON complet : collection, wishlist, pochettes par code-barres</span></div>
+        <div class="sr-t"><b>Exporter la sauvegarde</b><span>Fichier JSON complet : collection, wishlist, pochettes par code-barres (sav_vinyles_collection_aaaa-mm-jj.json)</span></div>
       </div>
       <div class="setrow" id="sc_imp">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21V9m0 0l-4 4m4-4l4 4"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>
@@ -2024,7 +2024,7 @@ document.getElementById("btnSet").onclick = () => {
   document.getElementById("sc_exp").onclick = () => {
     const data = { app: "Vinyle Collection", version: APPV, date: new Date().toISOString().slice(0,10), records, wishes, bc_cache: bcCache };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    dl(blob, "sauvegarde_vinyles_" + new Date().toISOString().slice(0,10) + ".json");
+    dl(blob, "sav_vinyles_collection_" + new Date().toISOString().slice(0,10) + ".json");
     toast("Sauvegarde téléchargée");
   };
   document.getElementById("s_cur").onchange = (ev) => { localStorage.setItem("currency", ev.target.value); toast("Devise des prix : " + (CURS[ev.target.value] || ev.target.value)); };

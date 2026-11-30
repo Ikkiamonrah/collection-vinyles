@@ -53,7 +53,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Client IA au choix dans un menu déroulant (Mistral AI ou Gemini) : sélection du client, saisie de la clé et test ; la clé du client choisi reste stockée uniquement sur l'appareil
 - Devise des prix (EUR, USD, GBP, CHF, CAD) avec conversion automatique au taux du jour
 - Thème sombre, clair ou selon le système
-- Export de la sauvegarde complète en JSON, export en CSV, export en classeur Excel (XLSX)
+- Export de la sauvegarde complète en JSON (fichier sav_vinyles_collection_aaaa-mm-jj.json), export en CSV, export en classeur Excel (XLSX)
 - Import d'une sauvegarde JSON (remplacement après confirmation) et import CSV ajoutant des vinyles depuis Discogs ou un tableur
 - Bouton d'installation de l'application sur l'écran d'accueil
 
@@ -82,8 +82,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.90
+Version actuelle : 1.0.91
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.90, cache vinyles-v90) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.91, cache vinyles-v91) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
