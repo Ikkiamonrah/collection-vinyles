@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.82</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.83</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.82";
+const APPV = "1.0.83";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2164,7 +2164,16 @@ async function aiSuggest(mode) {
     seen.add(k);
     out.push({ artiste: a, titre: t, annee: String((o && o.annee) || "").trim().slice(0, 4), genre: String((o && o.genre) || "").trim(), cover: "", raison: String((o && o.raison) || "").trim().slice(0, 120) });
   });
-  return out.slice(0, 5);
+  const picks = out.slice(0, 5);
+  for (const s of picks) {
+    if (!s.artiste || !s.titre) continue;
+    try {
+      const cf = await coverFallback(s.artiste, s.titre);
+      if (cf && cf.cover) s.cover = cf.cover;
+    } catch(e) {}
+    await new Promise(rs => setTimeout(rs, 400));
+  }
+  return picks;
 }
 async function renderSuggest() {
   if (suggBusy) return;
