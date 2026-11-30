@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.83</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.84</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.83";
+const APPV = "1.0.84";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2120,23 +2120,34 @@ async function aiSuggest(mode) {
   const prompt = "Tu es un conseiller musical expert pour un collectionneur de vinyles.\n\n" + aiDataSnapshot() + "\n\nPropose exactement 5 albums studio sortis en vinyle, tous absents de sa collection ET de sa wishlist (jamais le même couple artiste/album). Choisis des albums cohérents avec ses genres et artistes préférés : deux ou trois références marquantes du registre, le reste en découvertes pertinentes et variées. Réponds UNIQUEMENT par un objet JSON valide de la forme {\"suggestions\":[{\"artiste\":\"\",\"titre\":\"\",\"annee\":\"\",\"genre\":\"\",\"raison\":\"\"}]} où raison est une justification courte en français (12 mots maximum).";
   let txt = "";
   if (mode === "mistral") {
-    const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + localStorage.getItem(MIKEY) },
-      body: JSON.stringify({ model: "mistral-small-latest", temperature: 0.9, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] })
-    });
-    if (!res.ok) throw new Error("mistral " + res.status);
-    const j = await res.json();
-    txt = String((((j.choices||[])[0]||{}).message||{}).content || "");
+    const ac = new AbortController();
+    const to = setTimeout(() => ac.abort(), 30000);
+    try {
+      const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + localStorage.getItem(MIKEY) },
+        body: JSON.stringify({ model: "mistral-small-latest", temperature: 0.9, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
+        signal: ac.signal
+      });
+      if (!res.ok) throw new Error("mistral " + res.status);
+      const j = await res.json();
+      txt = String((((j.choices||[])[0]||{}).message||{}).content || "");
+    } finally { clearTimeout(to); }
   } else {
     let status = 0;
     for (const gm of ["gemini-2.0-flash", "gemini-flash-latest"]) {
       try {
-        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + gm + ":generateContent?key=" + encodeURIComponent(localStorage.getItem(GIKEY)), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: "application/json" } })
-        });
+        const ac = new AbortController();
+        const to = setTimeout(() => ac.abort(), 30000);
+        let res;
+        try {
+          res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + gm + ":generateContent?key=" + encodeURIComponent(localStorage.getItem(GIKEY)), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: "application/json" } }),
+            signal: ac.signal
+          });
+        } finally { clearTimeout(to); }
         status = res.status;
         if (!res.ok) continue;
         const j = await res.json();
@@ -2164,16 +2175,7 @@ async function aiSuggest(mode) {
     seen.add(k);
     out.push({ artiste: a, titre: t, annee: String((o && o.annee) || "").trim().slice(0, 4), genre: String((o && o.genre) || "").trim(), cover: "", raison: String((o && o.raison) || "").trim().slice(0, 120) });
   });
-  const picks = out.slice(0, 5);
-  for (const s of picks) {
-    if (!s.artiste || !s.titre) continue;
-    try {
-      const cf = await coverFallback(s.artiste, s.titre);
-      if (cf && cf.cover) s.cover = cf.cover;
-    } catch(e) {}
-    await new Promise(rs => setTimeout(rs, 400));
-  }
-  return picks;
+  return out.slice(0, 5);
 }
 async function renderSuggest() {
   if (suggBusy) return;
@@ -2188,16 +2190,16 @@ async function renderSuggest() {
   main.innerHTML = `<h3 style="margin:4px 0 2px">Suggestions d'achat</h3>
     ${aiMode?`<p class="hint">Cinq vinyles proposés par l'IA (${aiMode==="mistral"?"Mistral AI":"Gemini"}) d'après votre collection et votre wishlist, absents de vos listes ; en cas d'échec, les suggestions classiques sont utilisées.</p>`:`<p class="hint">Cinq vinyles proposés d'après les artistes et genres de votre collection et de votre wishlist, absents de vos listes.</p>`}
     <div class="row" style="margin-bottom:12px"><button class="btn sec sm" onclick="renderSuggest()">Autres suggestions</button></div>
-    <div id="suggBody"><div class="empty">Recherche des suggestions...</div></div>`;
-  let list = null;
-  if (aiMode) { try { list = await aiSuggest(aiMode); } catch(e) { list = null; } }
-  if (!list || !list.length) list = await suggestPool();
+    <div id="suggBody"><div class="empty">${aiMode?"Génération des suggestions par l'IA (" + (aiMode==="mistral"?"Mistral AI":"Gemini") + ")... Cela peut prendre une dizaine de secondes.":"Recherche des suggestions..."}</div></div>`;
+  let list = null, viaAI = false;
+  if (aiMode) { try { list = await aiSuggest(aiMode); viaAI = !!(list && list.length); } catch(e) { list = null; } }
+  if (!list || !list.length) { list = await suggestPool(); viaAI = false; }
   const body = document.getElementById("suggBody");
   if (!body) return;
   suggList = list;
   if (!list.length) { body.innerHTML = `<div class="empty">Aucune suggestion trouv\u00e9e ; enrichissez les artistes et genres de vos fiches ou v\u00e9rifiez le jeton Discogs.</div>`; return; }
   body.innerHTML = list.map((s, i) => `
-    <div class="card">
+    <div class="card" data-si="${i}">
       ${s.cover?`<img class="cover" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
       <div class="body">
         <div class="t">${esc(s.artiste || "Artiste inconnu")} \u2014 ${esc(s.titre)}</div>
@@ -2207,6 +2209,23 @@ async function renderSuggest() {
         <div style="margin-top:8px">\u00c9couter : <a class="tag" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent([s.artiste, s.titre].filter(Boolean).join(" "))}">YouTube</a></div>
       </div>
     </div>`).join("");
+  if (viaAI) {
+    (async () => {
+      for (let k = 0; k < list.length; k++) {
+        const s = list[k];
+        if (!s.artiste || !s.titre || s.cover) continue;
+        try {
+          const cf = await coverFallback(s.artiste, s.titre);
+          if (cf && cf.cover) {
+            s.cover = cf.cover;
+            const card = document.querySelector('#suggBody .card[data-si="' + k + '"]');
+            if (card) card.insertAdjacentHTML("afterbegin", `<img class="cover" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()">`);
+          }
+        } catch(e) {}
+        await new Promise(rs => setTimeout(rs, 300));
+      }
+    })();
+  }
   } finally { suggBusy = false; }
 }
 function suggAdd(i) {
