@@ -230,7 +230,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.88</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.89</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -254,7 +254,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.88";
+const APPV = "1.0.89";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1882,16 +1882,15 @@ document.getElementById("btnSet").onclick = () => {
     <div class="row"><button class="btn sm" id="s_save">Enregistrer le jeton</button>
     <button class="btn sec sm" id="s_test">Tester</button></div>
     <p class="hint">Créez un jeton gratuit sur discogs.com : Paramètres du compte, section Développeurs, Generate new token. Ce jeton reste stocké uniquement sur votre appareil.</p>
-    <label style="margin-top:14px">Clé IA Mistral (facultative)</label>
-    <input id="s_mistral" type="password" value="${esc(localStorage.getItem(MIKEY)||"")}" placeholder="Collez votre clé API Mistral ici">
-    <div class="row"><button class="btn sm" id="s_msave">Enregistrer la clé</button>
-    <button class="btn sec sm" id="s_mtest">Tester</button></div>
-    <p class="hint">Créez une clé sur console.mistral.ai pour activer l'identification des pochettes par IA (bouton « Identifier avec l'IA »). La clé reste stockée uniquement sur votre appareil.</p>
-    <label style="margin-top:14px">Clé IA Gemini (facultative)</label>
-    <input id="s_gemini" type="password" value="${esc(localStorage.getItem(GIKEY)||"")}" placeholder="Collez votre clé API Gemini ici">
-    <div class="row"><button class="btn sm" id="s_gsave">Enregistrer la clé</button>
-    <button class="btn sec sm" id="s_gtest">Tester</button></div>
-    <p class="hint">Créez une clé sur aistudio.google.com (Get API key) pour activer les services Gemini. La clé reste stockée uniquement sur votre appareil.</p>
+    <label style="margin-top:14px">Client IA (facultatif)</label>
+    <select id="s_ai">
+      <option value="mistral"${aiSelDef()==="mistral"?" selected":""}>Mistral AI</option>
+      <option value="gemini"${aiSelDef()==="gemini"?" selected":""}>Gemini (Google)</option>
+    </select>
+    <input id="s_key" type="password" value="${esc(localStorage.getItem(aiSelDef()==="gemini"?GIKEY:MIKEY)||"")}" placeholder="Collez ici votre clé API">
+    <div class="row"><button class="btn sm" id="s_ksave">Enregistrer la clé</button>
+    <button class="btn sec sm" id="s_ktest">Tester</button></div>
+    <p class="hint" id="s_khint">${aiKeyHint(aiSelDef())}</p>
     <label>Devise des prix</label>
     <select id="s_cur">
       <option value="EUR"${getCur()==="EUR"?" selected":""}>Euro (€)</option>
@@ -1954,15 +1953,34 @@ document.getElementById("btnSet").onclick = () => {
       else toast("Réponse Discogs : " + res.status);
     } catch(e) { toast("Connexion à Discogs impossible"); }
   };
-  document.getElementById("s_msave").onclick = () => {
-    const v = document.getElementById("s_mistral").value.trim();
-    if (v) localStorage.setItem(MIKEY, v); else localStorage.removeItem(MIKEY);
-    toast(v ? "Clé Mistral enregistrée" : "Clé supprimée");
+  document.getElementById("s_ai").onchange = () => {
+    const c = document.getElementById("s_ai").value;
+    document.getElementById("s_key").value = localStorage.getItem(c === "gemini" ? GIKEY : MIKEY) || "";
+    document.getElementById("s_khint").textContent = aiKeyHint(c);
+  };
+  document.getElementById("s_ksave").onclick = () => {
+    const c = document.getElementById("s_ai").value;
+    const v = document.getElementById("s_key").value.trim();
+    if (c === "gemini") { if (v) localStorage.setItem(GIKEY, v); else localStorage.removeItem(GIKEY); }
+    else { if (v) localStorage.setItem(MIKEY, v); else localStorage.removeItem(MIKEY); }
+    if (v) localStorage.setItem("ai_client", c);
+    toast(v ? "Clé " + (c === "gemini" ? "Gemini" : "Mistral") + " enregistrée" : "Clé supprimée");
     updIaTab();
   };
-  document.getElementById("s_mtest").onclick = async () => {
-    const v = document.getElementById("s_mistral").value.trim();
+  document.getElementById("s_ktest").onclick = async () => {
+    const c = document.getElementById("s_ai").value;
+    const v = document.getElementById("s_key").value.trim();
     if (!v) { toast("Renseignez d'abord la clé"); return; }
+    if (c === "gemini") {
+      localStorage.setItem(GIKEY, v);
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(v));
+        if (res.ok) toast("Clé valide, Gemini opérationnel");
+        else if (res.status === 401 || res.status === 403) toast("Clé invalide");
+        else toast("Réponse Gemini : " + res.status);
+      } catch(e) { toast("Connexion à Gemini impossible"); }
+      return;
+    }
     localStorage.setItem(MIKEY, v);
     updIaTab();
     try {
@@ -1971,22 +1989,6 @@ document.getElementById("btnSet").onclick = () => {
       else if (res.status === 401) toast("Clé invalide");
       else toast("Réponse Mistral : " + res.status);
     } catch(e) { toast("Connexion à Mistral impossible"); }
-  };
-  document.getElementById("s_gsave").onclick = () => {
-    const v = document.getElementById("s_gemini").value.trim();
-    if (v) localStorage.setItem(GIKEY, v); else localStorage.removeItem(GIKEY);
-    toast(v ? "Clé Gemini enregistrée" : "Clé supprimée");
-  };
-  document.getElementById("s_gtest").onclick = async () => {
-    const v = document.getElementById("s_gemini").value.trim();
-    if (!v) { toast("Renseignez d'abord la clé"); return; }
-    localStorage.setItem(GIKEY, v);
-    try {
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(v));
-      if (res.ok) toast("Clé valide, Gemini opérationnel");
-      else if (res.status === 401 || res.status === 403) toast("Clé invalide");
-      else toast("Réponse Gemini : " + res.status);
-    } catch(e) { toast("Connexion à Gemini impossible"); }
   };
   document.querySelectorAll("#themeBar button").forEach(b => {
     b.onclick = () => { setThemeMode(b.dataset.t); document.querySelectorAll("#themeBar button").forEach(x => x.classList.toggle("act", x === b)); };
@@ -2153,9 +2155,24 @@ function dl(blob, name){ const a=document.createElement("a"); a.href=URL.createO
 /* ---------- Menu d'ajout ---------- */
 let suggList = [], suggPool = [], suggPoolDate = 0, suggShown = new Set(), suggBusy = false;
 function aiSuggAvail() {
+  const pref = localStorage.getItem("ai_client") || "";
+  const m = localStorage.getItem(MIKEY) ? "mistral" : "";
+  const g = localStorage.getItem(GIKEY) ? "gemini" : "";
+  if (pref === "mistral" && m) return "mistral";
+  if (pref === "gemini" && g) return "gemini";
+  return m || g;
+}
+function aiSelDef() {
+  const pref = localStorage.getItem("ai_client") || "";
+  if (pref === "mistral" || pref === "gemini") return pref;
   if (localStorage.getItem(MIKEY)) return "mistral";
   if (localStorage.getItem(GIKEY)) return "gemini";
-  return "";
+  return "mistral";
+}
+function aiKeyHint(c) {
+  return c === "gemini"
+    ? "Créez une clé sur aistudio.google.com (Get API key). La clé reste stockée uniquement sur votre appareil. Gemini active les suggestions d'achat."
+    : "Créez une clé sur console.mistral.ai. La clé reste stockée uniquement sur votre appareil. Mistral active l'identification des pochettes par IA, l'assistant et les suggestions d'achat.";
 }
 async function aiSuggest(mode) {
   const prompt = "Tu es un conseiller musical expert pour un collectionneur de vinyles.\n\n" + aiDataSnapshot() + "\n\nPropose exactement 5 albums studio sortis en vinyle, tous absents de sa collection ET de sa wishlist (jamais le même couple artiste/album). Choisis des albums cohérents avec ses genres et artistes préférés : deux ou trois références marquantes du registre, le reste en découvertes pertinentes et variées. Réponds UNIQUEMENT par un objet JSON valide de la forme {\"suggestions\":[{\"artiste\":\"\",\"titre\":\"\",\"annee\":\"\",\"genre\":\"\",\"raison\":\"\"}]} où raison est une justification courte en français (12 mots maximum).";

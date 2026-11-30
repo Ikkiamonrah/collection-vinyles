@@ -48,7 +48,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Réponses générées uniquement à partir de vos données locales, avec historique de conversation et sept suggestions de questions rapides
 
 ### Réglages
-- Jeton Discogs, clé Mistral AI et clé Gemini (facultatifs, stockés uniquement sur l'appareil, avec bouton de test)
+- Jeton Discogs (facultatif, stocké uniquement sur l'appareil, avec bouton de test)
+- Client IA au choix dans un menu déroulant (Mistral AI ou Gemini) : sélection du client, saisie de la clé et test ; la clé du client choisi reste stockée uniquement sur l'appareil
 - Devise des prix (EUR, USD, GBP, CHF, CAD) avec conversion automatique au taux du jour
 - Thème sombre, clair ou selon le système
 - Export de la sauvegarde complète en JSON, export en CSV, export en classeur Excel (XLSX)
@@ -80,8 +81,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.88
+Version actuelle : 1.0.89
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.88, cache vinyles-v88) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.89, cache vinyles-v89) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
