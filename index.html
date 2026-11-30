@@ -189,7 +189,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.84</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.85</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -213,7 +213,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.84";
+const APPV = "1.0.85";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -934,7 +934,7 @@ async function coverFallback(artiste, titre) {
   }
   if (!out.cover) {
     try {
-      const res3 = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent((artiste + " " + titre).trim()) + "&entity=album&limit=8", { headers: { "Accept": "application/json" } });
+      const res3 = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent((artiste + " " + titre).trim()) + "&entity=album&limit=8&country=FR", { headers: { "Accept": "application/json" } });
       if (res3.ok) {
         const j3 = await res3.json();
         const key = (artiste||"").toLowerCase().split(/\s+/)[0] || "";
@@ -2210,21 +2210,19 @@ async function renderSuggest() {
       </div>
     </div>`).join("");
   if (viaAI) {
-    (async () => {
-      for (let k = 0; k < list.length; k++) {
-        const s = list[k];
-        if (!s.artiste || !s.titre || s.cover) continue;
+    list.forEach((s, k) => {
+      setTimeout(async () => {
+        if (!s || !s.artiste || !s.titre || s.cover) return;
         try {
           const cf = await coverFallback(s.artiste, s.titre);
           if (cf && cf.cover) {
             s.cover = cf.cover;
             const card = document.querySelector('#suggBody .card[data-si="' + k + '"]');
-            if (card) card.insertAdjacentHTML("afterbegin", `<img class="cover" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()">`);
+            if (card && !card.querySelector("img.cover")) card.insertAdjacentHTML("afterbegin", `<img class="cover" src="${esc(s.cover)}" alt="" loading="lazy" onerror="this.remove()">`);
           }
         } catch(e) {}
-        await new Promise(rs => setTimeout(rs, 300));
-      }
-    })();
+      }, k * 250);
+    });
   }
   } finally { suggBusy = false; }
 }
