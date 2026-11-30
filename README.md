@@ -66,6 +66,6 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.86
+Version actuelle : 1.0.87
 
 Publiée sur GitHub Pages depuis la branche `main`.
