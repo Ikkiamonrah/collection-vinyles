@@ -45,6 +45,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Devise des prix (EUR, USD, GBP, CHF, CAD) avec conversion automatique
 - Thème sombre, clair ou selon le système
 - Export de la collection et de la wishlist en JSON, CSV et XLSX, et import de sauvegarde
+- Interface adaptative : smartphone, tablette ou ordinateur, en portrait comme en paysage (barre latérale sur ordinateur et en paysage mobile, listes et statistiques sur deux colonnes sur grands ecrans)
 
 ## Installation
 
@@ -65,6 +66,6 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.85
+Version actuelle : 1.0.86
 
 Publiée sur GitHub Pages depuis la branche `main`.
