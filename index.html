@@ -239,7 +239,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.92</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.93</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -263,7 +263,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.92";
+const APPV = "1.0.93";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -271,7 +271,7 @@ let records = safeJ(LS, []);
 let bcCache = safeJ(BCKEY, {});
 let wishes = safeJ(WL, []);
 const save = () => localStorage.setItem(LS, JSON.stringify(records));
-const saveCache = () => localStorage.setItem(BCKEY, JSON.stringify(bcCache));
+const saveCache = () => { const ks = Object.keys(bcCache); if (ks.length > 150) { for (const k of ks.slice(0, ks.length - 150)) delete bcCache[k]; } try { localStorage.setItem(BCKEY, JSON.stringify(bcCache)); } catch(e) {} };
 const saveWl = () => localStorage.setItem(WL, JSON.stringify(wishes));
 const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
 const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -280,7 +280,7 @@ let listMode = localStorage.getItem("list_mode") || "detail";
 function setListMode(m){ listMode = m; localStorage.setItem("list_mode", m); renderList(); }
 const coverPh = (cls) => `<div class="${cls}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`;
 let listSort = localStorage.getItem("list_sort") || "recent";
-function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); renderList(); }
+function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); refreshListBody(); }
 let fmtFilter = localStorage.getItem("fmt_filter") || "";
 let etatFilter = localStorage.getItem("etat_filter") || "";
 let genreFilter = localStorage.getItem("genre_filter") || "";
@@ -311,9 +311,16 @@ function toggleGh(el) {
   if (el.classList.contains("closed")) { el.classList.remove("closed"); ghClosed.delete(key); if (body) body.style.display = ""; }
   else { el.classList.add("closed"); ghClosed.add(key); if (body) body.style.display = "none"; }
 }
-function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); renderList(); }
-function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); renderList(); }
-function setGenreFilter(v){ genreFilter = v; localStorage.setItem("genre_filter", v); renderList(); }
+function setFmtFilter(v){ fmtFilter = v; localStorage.setItem("fmt_filter", v); refreshListBody(); }
+function setEtatFilter(v){ etatFilter = v; localStorage.setItem("etat_filter", v); refreshListBody(); }
+function setGenreFilter(v){ genreFilter = v; localStorage.setItem("genre_filter", v); refreshListBody(); }
+function refreshListBody() {
+  if (view !== "liste") { renderList(); return; }
+  const body = document.getElementById("listBody"), q = document.getElementById("q");
+  if (body && q) { body.innerHTML = listBodyHtml(q.value || ""); return; }
+  renderList();
+}
+let favFilter = localStorage.getItem("fav_filter") === "1";
 function toggleFavFilter(){ favFilter = !favFilter; localStorage.setItem("fav_filter", favFilter ? "1" : "0"); renderList(); }
 let collFbar = localStorage.getItem("coll_fbar") === "1";
 let wishFbar = localStorage.getItem("wish_fbar") === "1";
@@ -401,7 +408,8 @@ function buyLinks(artiste, titre) {
 }
 function listBodyHtml(prevQ) {
   const n = records.length;
-  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(prevQ.toLowerCase())) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)) && (!favFilter || r.fav) && (!qf || qfOk(r)));
+  const ql = prevQ.toLowerCase();
+  let list = records.map((r, i) => ({ r, i })).filter(({r}) => (!prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre,r.defaut,r.prete].join(" ").toLowerCase().includes(ql)) && (!fmtFilter || r.format === fmtFilter) && (!etatFilter || r.etat === etatFilter) && (!genreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(genreFilter)) && (!favFilter || r.fav) && (!qf || qfOk(r)));
   lastList = list.map(x => x.r);
   if (listSort === "recent") list = list.slice().reverse();
   else if (listSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
@@ -671,7 +679,8 @@ function renderWish() {
   main.innerHTML = h + wishBodyHtml(prevQ) + `</div>`;
 }
 function wishBodyHtml(prevQ) {
-  let list = wishes.map((r, i) => ({ r, i })).filter(({r}) => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(prevQ.toLowerCase()));
+  const ql = prevQ.toLowerCase();
+  let list = wishes.map((r, i) => ({ r, i })).filter(({r}) => !prevQ || [r.artiste,r.titre,r.barcode,r.annee,r.format,r.notes,r.genre].join(" ").toLowerCase().includes(ql));
   list = list.filter(({r}) => (!wishFmtFilter || r.format === wishFmtFilter) && (!wishGenreFilter || String(r.genre||"").split(",").map(g=>g.trim()).includes(wishGenreFilter)));
   if (wishSort === "recent") list = list.slice().reverse();
   else if (wishSort === "artiste") list.sort((a,b) => String(a.r.artiste||"").localeCompare(String(b.r.artiste||""), "fr") || String(a.r.titre||"").localeCompare(String(b.r.titre||""), "fr"));
@@ -1689,7 +1698,7 @@ function cropImage(src, cb) {
 /* ---------- Formulaire ---------- */
 let formCover = "";
 let formTitres = [];
-let formNote = 0, formFav = false, favFilter = localStorage.getItem("fav_filter") === "1";
+let formNote = 0, formFav = false;
 function setFormNote(k) { formNote = (formNote === k ? 0 : k); updFormStars(); }
 function toggleFormFav() { formFav = !formFav; updFormStars(); }
 function updFormStars() {
