@@ -239,7 +239,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.93</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.94</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -263,7 +263,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.93";
+const APPV = "1.0.94";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -278,6 +278,7 @@ const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 
 let listMode = localStorage.getItem("list_mode") || "detail";
 function setListMode(m){ listMode = m; localStorage.setItem("list_mode", m); renderList(); }
+const heartIco = (on, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${on?"#e5484d":"none"}"${on?"":' stroke="#e5484d" stroke-width="1.8"'} aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
 const coverPh = (cls) => `<div class="${cls}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>`;
 let listSort = localStorage.getItem("list_sort") || "recent";
 function setSort(s){ listSort = s; localStorage.setItem("list_sort", s); refreshListBody(); }
@@ -396,7 +397,7 @@ function renderList() {
       ${genreOpts.map(f=>`<option value="${esc(f)}"${genreFilter===f?" selected":""}>${esc(f)}</option>`).join("")}
     </select>
   </div>
-  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="toggleFavFilter()" style="flex:0 0 auto;padding:7px 10px;font-size:14px;color:#e5484d" title="Filtrer les coups de cœur">${favFilter?"❤":"♡"}</button><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div>${qf?`<button class="qfchip" onclick="clearQf()">Filtre : ${esc(qfLabel())} \u2715</button>`:""}<div id="listBody">`;
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher (artiste, titre, code-barres...)" oninput="filterList(this.value)" style="flex:1;margin-bottom:0"><button class="btn sec sm" onclick="toggleFavFilter()" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:7px 10px" title="Filtrer les coups de cœur" aria-pressed="${favFilter?"true":"false"}">${heartIco(favFilter, 18)}</button><button class="btn sec sm" onclick="surprise()" style="flex:0 0 auto;padding:7px 10px;font-size:12px">Surprise</button></div>${qf?`<button class="qfchip" onclick="clearQf()">Filtre : ${esc(qfLabel())} \u2715</button>`:""}<div id="listBody">`;
   main.innerHTML = h + listBodyHtml(prevQ) + `</div>`;
 }
 function buyLinks(artiste, titre) {
@@ -1703,7 +1704,7 @@ function setFormNote(k) { formNote = (formNote === k ? 0 : k); updFormStars(); }
 function toggleFormFav() { formFav = !formFav; updFormStars(); }
 function updFormStars() {
   for (let k = 1; k <= 5; k++) { const b = document.getElementById("f_st" + k); if (b) b.innerHTML = k <= formNote ? '<span style="color:var(--accent)">★</span>' : '<span style="color:var(--muted2)">☆</span>'; }
-  const f = document.getElementById("f_fav"); if (f) f.innerHTML = '<span style="color:#e5484d">' + (formFav ? "❤" : "♡") + "</span>";
+  const f = document.getElementById("f_fav"); if (f) f.innerHTML = heartIco(formFav, 22);
   const h = document.getElementById("f_nhint"); if (h) h.textContent = formNote ? "Note : " + formNote + "/5" + (formFav ? " · coup de cœur" : "") : (formFav ? "Coup de cœur" : "Non noté ; touchez une étoile pour noter.");
 }
 function togglePrete() {
@@ -1757,7 +1758,7 @@ function openForm(rec = {}) {
     <label>Note et coup de cœur</label>
     <div class="row" style="gap:6px">
       ${[1,2,3,4,5].map(k=>`<button type="button" class="btn sec sm" id="f_st${k}" onclick="setFormNote(${k})" style="flex:1;font-size:18px;line-height:1;padding:10px 0">${k<=formNote?'<span style="color:var(--accent)">★</span>':'<span style="color:var(--muted2)">☆</span>'}</button>`).join("")}
-      <button type="button" class="btn sec sm" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;font-size:18px;line-height:1;padding:10px 9px"><span style="color:#e5484d">${formFav?"❤":"♡"}</span></button>
+      <button type="button" class="btn sec sm" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 9px" aria-pressed="${formFav?"true":"false"}">${heartIco(formFav, 22)}</button>
     </div>
     <p class="hint" id="f_nhint" style="margin:6px 0 0"></p>
     <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
