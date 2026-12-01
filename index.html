@@ -239,7 +239,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.91</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.92</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -263,7 +263,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.91";
+const APPV = "1.0.92";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2079,8 +2079,8 @@ document.getElementById("btnSet").onclick = () => {
 };
 
 /* ---------- Exports ---------- */
-const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Défauts","Genre","Notes","Pochette","Ajouté le"];
-const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.defaut,r.genre,r.notes,r.cover,r.ajoute];
+const HEAD = ["Code-barres","Artiste","Titre","Année","Format","État","Défauts","Genre","Notes","Note","Coup de cœur","Prêté à","Prix","Pochette","Ajouté le"];
+const rowOf = r => [r.barcode,r.artiste,r.titre,r.annee,r.format,r.etat,r.defaut,r.genre,r.notes,r.note||"",r.fav?"Oui":"",r.prete||"",r.prix||"",r.cover,r.ajoute];
 
 /* --- Import CSV --- */
 const normH = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
@@ -2107,7 +2107,7 @@ function csvToRecords(text) {
   const col = names => heads.findIndex(hd => names.includes(hd));
   const cA = col(["artiste","artist"]), cT = col(["titre","title"]);
   if (cA === -1 && cT === -1) return null;
-  const cAn = col(["annee","released","year"]), cF = col(["format"]), cE = col(["etat","condition"]), cG = col(["genre","genres","style"]), cNo = col(["notes","note"]), cB = col(["codebarres","barcode"]), cDe = col(["defauts","defaut"]), cCov = col(["pochette","cover","coverurl"]);
+  const cAn = col(["annee","released","year"]), cF = col(["format"]), cE = col(["etat","condition"]), cG = col(["genre","genres","style"]), cNo = col(["notes","note"]), cB = col(["codebarres","barcode"]), cDe = col(["defauts","defaut"]), cCov = col(["pochette","cover","coverurl"]), cRat = col(["note"]), cFav = col(["coupdecur","coupdecoeur","favorite","fav"]), cPre = col(["pretea","prete"]), cPrx = col(["prix"]);
   const g = (row, k) => (k === -1 ? "" : String(row[k]||"").trim());
   const out = [];
   rows.slice(1).forEach(row => {
@@ -2118,7 +2118,7 @@ function csvToRecords(text) {
     else if (/LP|33/.test(format)) format = "33 tours";
     else if (/7"|EP|45/.test(format)) format = "45 tours";
     const cover = g(row,cCov);
-    out.push({ barcode: g(row,cB), artiste, titre, annee: (g(row,cAn).match(/\d{4}/)||[""])[0], format, etat: g(row,cE), genre: g(row,cG), notes: g(row,cNo), defaut: g(row,cDe), cover: cover.startsWith("data:") ? cover : "", prete: "", titres: [], ajoute: new Date().toISOString().slice(0,10) });
+    out.push({ barcode: g(row,cB), artiste, titre, annee: (g(row,cAn).match(/\d{4}/)||[""])[0], format, etat: g(row,cE), genre: g(row,cG), notes: g(row,cNo), defaut: g(row,cDe), cover: cover.startsWith("data:") ? cover : "", note: (() => { const nt = parseInt(g(row,cRat)); return nt >= 1 && nt <= 5 ? nt : 0; })(), fav: /^(oui|1|x|vrai|true)$/i.test(g(row,cFav)), prete: g(row,cPre), prix: g(row,cPrx), titres: [], ajoute: new Date().toISOString().slice(0,10) });
   });
   return out;
 }
@@ -2167,7 +2167,7 @@ function exportXlsx() {
     }).join("")+"</row>").join("");
   const sheet1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rowsXml+'</sheetData>'+
-    '<cols><col min="1" max="11" width="16" customWidth="1"/></cols></worksheet>';
+    '<cols><col min="1" max="15" width="16" customWidth="1"/></cols></worksheet>';
   const enc = new TextEncoder();
   const blob = zipFiles([
     {name:"[Content_Types].xml", data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>')},
