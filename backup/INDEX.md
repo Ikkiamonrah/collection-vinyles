@@ -12,6 +12,7 @@ Ce dossier contient des copies de référence, numérotées par indice, des fich
 | 4 | 1.0.90 | 30 novembre 2026 | `0424cb3` | index.html (176 178 octets), sw.js (1 228 octets, cache vinyles-v90), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
 | 5 | 1.0.91 | 30 novembre 2026 | `e30944c` | index.html (176 223 octets), sw.js (1 228 octets, cache vinyles-v91), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
 | 6 | 1.0.92 | 1er décembre 2026 | `ad1c896` | index.html (176 617 octets), sw.js (1 228 octets, cache vinyles-v92), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
+| 7 | 1.0.93 | 1er décembre 2026 | `0f923c7` | index.html (177 081 octets), sw.js (1 228 octets, cache vinyles-v93), manifest.webmanifest (520 octets), favicon.svg (1 434 octets) |
 
 Note : à compter de la version 1.0.88, le numéro de version et le numéro de cache sont alignés (version 1.0.NN, cache vinyles-vNN) et avancent de concert à chaque publication.
 
