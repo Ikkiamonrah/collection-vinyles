@@ -202,6 +202,7 @@
     .statswrap { display: block; columns: 2; column-gap: 16px; }
     .statswrap .statcard { break-inside: avoid; margin-bottom: 16px; }
     .statswrap .statline, .statswrap .hint, .statswrap #valBtn { column-span: all; }
+    .statswrap #valBtn { display: block; }
     .statswrap .statline { margin-bottom: 16px; }
     .statswrap .statline div { flex: 1; text-align: center; }
     nav { left: 0; right: auto; top: 0; bottom: 0; width: 168px; flex-direction: column;
@@ -248,7 +249,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.99</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.100</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -272,7 +273,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.99";
+const APPV = "1.0.100";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2602,7 +2603,7 @@ function renderStats() {
     ${rated.length?`<div class="statcard"><div class="ins-h">Albums mieux notés (top 10)</div>${rated.slice().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||b.note-a.note||String(a.artiste||"").localeCompare(String(b.artiste||""),"fr")).slice(0,10).map(r=>`<div class="trk clk" data-v="${esc(r.artiste)}" onclick="statGo('artiste', this.dataset.v)">${r.fav?'<span style="color:#e5484d">❤ </span>':""}${esc(r.artiste)} · ${esc(r.titre)}<span style="float:right;color:var(--accent)">${"★".repeat(r.note)}</span></div>`).join("")}</div>`:""}
     ${pricedTop.length&&genValKeys.length?`<div class="statcard"><div class="ins-h">Valeur estimée par genre (${CURS[curTop]||curTop})</div>${stBar(genValKeys.map(g=>[g,genVal[g]]), v=>fmt2(v), "flex-basis:auto;min-width:76px", "genre")}</div>`:""}
     ${fmtKeys.length?`<div class="statcard"><div class="ins-h">Par format</div>${stBar(fmtKeys.map(f=>[f,fmt[f]]), v=>v, null, "format")}</div>`:""}
-    <button class="btn sec sm" id="valBtn" style="width:100%;margin:10px 0 0" onclick="estimateCollection()">Estimer la valeur de la collection</button>
+    <button class="btn sec sm" id="valBtn" style="width:100%;margin:10px 0 22px" onclick="estimateCollection()">Estimer la valeur de la collection</button>
     <p class="hint" style="margin:0">Touchez un artiste, un genre, une décennie ou un format pour filtrer la collection en conséquence. Statistiques calculées localement à partir de vos ${records.length} vinyles${pricedTop.length?" ; valeur sur "+pricedTop.length+" vinyle(s) estimé(s) en "+(CURS[curTop]||curTop):""}.</p>
     </div>`;
 }

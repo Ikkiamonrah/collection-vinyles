@@ -83,8 +83,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.99
+Version actuelle : 1.0.100
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.99, cache vinyles-v99) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.100, cache vinyles-v100) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
