@@ -240,7 +240,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.96</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.97</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -264,7 +264,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.96";
+const APPV = "1.0.97";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -369,6 +369,9 @@ function renderList() {
     })();
   }
   let h = `<div class="statline"><div><b>${n}</b>Vinyles</div><div><b>${new Set(records.map(r=>r.artiste).filter(Boolean)).size}</b>Artistes</div>${priced.length?`<div><b>${Math.round(valSum).toLocaleString("fr-FR")} ${CURS[curTop]||curTop}</b>Valeur</div>`:""}</div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn sec" onclick="shareCollection()">Exporter la collection</button>
+  </div>
   <div class="viewbar">
     <button class="${listMode==="compact"?"act":""}" onclick="setListMode('compact')">Compacte</button>
     <button class="${listMode==="detail"?"act":""}" onclick="setListMode('detail')">Détails</button>
@@ -629,6 +632,22 @@ async function shareWishlist() {
     toast("Liste copiée dans le presse-papiers, collez-la dans un e-mail ou un SMS");
   } catch(e) {
     dl(new Blob([text], { type: "text/plain;charset=utf-8" }), "wishlist_vinyles.txt");
+    toast("Fichier téléchargé, partagez-le depuis vos téléchargements");
+  }
+}
+
+async function shareCollection() {
+  if (!records.length) { toast("La collection est vide"); return; }
+  const lines = records.map(r => [r.artiste, r.titre].filter(Boolean).join(" - ") + (r.annee ? " (" + r.annee + ")" : "") + (r.format ? " · " + r.format : ""));
+  const text = "Ma collection de vinyles (" + records.length + (records.length > 1 ? " disques" : " disque") + ") :\n\n" + lines.map((l,i) => (i+1) + ". " + l).join("\n");
+  try {
+    if (navigator.share) { await navigator.share({ title: "Ma collection de vinyles", text }); return; }
+  } catch(e) { if (e && e.name === "AbortError") return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Liste copiée dans le presse-papiers, collez-la dans un e-mail ou un SMS");
+  } catch(e) {
+    dl(new Blob([text], { type: "text/plain;charset=utf-8" }), "collection_vinyles.txt");
     toast("Fichier téléchargé, partagez-le depuis vos téléchargements");
   }
 }

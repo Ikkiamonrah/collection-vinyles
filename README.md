@@ -13,6 +13,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Notes de 1 à 5 étoiles et coups de cœur
 - Recherche instantanée (artiste, titre, code-barres, année, format, genre, notes)
 - Suivi des prêts (personne à qui un vinyle est prêté)
+- Export de la collection en texte (partage du système, copie dans le presse-papiers ou fichier)
 - Mode Surprise : vinyle tiré au sort dans la liste affichée
 - Liens d'achat sur chaque fiche : Discogs, Fnac, Cdiscount, eBay, Amazon, Leboncoin
 
@@ -82,8 +83,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.96
+Version actuelle : 1.0.97
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.96, cache vinyles-v96) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.97, cache vinyles-v97) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
