@@ -58,7 +58,7 @@ Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devi
 - Export de la sauvegarde complète en JSON (fichier sav_vinyles_collection_aaaa-mm-jj.json), export en CSV et en classeur Excel (XLSX), incluant la note, les coups de cœur, les prêts et les prix ; l'import CSV restitue ces champs
 - Import d'une sauvegarde JSON (remplacement après confirmation) et import CSV ajoutant des vinyles depuis Discogs ou un tableur
 - Synchronisation GitHub : trame à champs séparés (propriétaire, dépôt des données, fichier, jeton d'accès personnel stocké uniquement sur l'appareil), envoi et récupération manuels, option « Récupérer à l'ouverture » pour synchroniser automatiquement la collection et la wishlist au démarrage, et ligne « Dernier envoi » horodatée
-- Réinitialisation de l'application : effacement complet des données locales après confirmation
+- Réinitialisation : bouton rouge « Effacer toutes les données » supprimant définitivement la collection, la wishlist et tous les réglages associés de l'appareil (opération irréversible, après confirmation)
 - Bouton d'installation de l'application sur l'écran d'accueil
 
 ### Interface
@@ -86,8 +86,8 @@ Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devi
 
 ## Version
 
-Version actuelle : 1.0.102
+Version actuelle : 1.0.103
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.102, cache vinyles-v102) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.103, cache vinyles-v103) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.

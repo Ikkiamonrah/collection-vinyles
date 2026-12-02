@@ -54,6 +54,7 @@
     box-shadow: 0 4px 16px rgba(139,92,246,.25); }
   .btn:active { transform: translateY(1px); }
   .btn.sec { background: var(--btnsec); color:var(--btnsectx); border:1px solid var(--line); box-shadow:none; }
+  .btn.dang { background:#e5484d; color:#fff; border:none; box-shadow:0 4px 16px rgba(229,72,77,.3); }
   .btn.sm { padding:8px 11px; font-size:13px; }
   label.btn { margin-bottom:0; }
   .btn:disabled { opacity:.5; }
@@ -249,7 +250,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.102</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.103</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -273,7 +274,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.102";
+const APPV = "1.0.103";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -2059,9 +2060,9 @@ document.getElementById("btnSet").onclick = () => {
     <label style="margin-top:14px">Application</label>
     <button class="btn" id="btnInstall" style="display:none; width:100%">Installer l'application sur l'écran d'accueil</button>
     <p class="hint">Si le bouton n'apparaît pas, utilisez le menu Chrome : Ajouter à l'écran d'accueil.</p>
-    <label style="margin-top:14px">Réinitialisation de l'application</label>
-    <button class="btn sec" id="s_reset" style="width:100%;color:#e5484d">Effacer toutes les données et réinitialiser</button>
-    <p class="hint">Supprime définitivement la collection, la wishlist et tous les réglages stockés sur cet appareil, puis recharge l'application.</p>
+    <label style="margin-top:14px">Réinitialiser</label>
+    <button class="btn dang" id="s_reset" style="width:100%">Effacer toutes les données</button>
+    <p class="hint">Supprime définitivement la collection, la wishlist et tous les réglages associés de cet appareil. Opération irréversible.</p>
         <button class="btn sec" style="width:100%" onclick="closeModal()">Fermer</button>`;
   document.getElementById("s_save").onclick = () => {
     const v = document.getElementById("s_tok").value.trim();
