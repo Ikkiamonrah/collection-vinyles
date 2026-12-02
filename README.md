@@ -60,7 +60,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ### Interface
 - Application installable, fonctionne hors connexion
-- Interface adaptative : smartphone, tablette ou ordinateur, en portrait comme en paysage (barre latérale sur ordinateur et en paysage mobile, listes et statistiques sur deux colonnes sur grands écrans, retours visuels au survol avec une souris) ; en mode ordinateur et paysage mobile, le bouton d'export de la collection et de la wishlist est intégré au bandeau des vues et filtres
+- Interface adaptative : smartphone, tablette ou ordinateur, en portrait comme en paysage (barre latérale sur ordinateur et en paysage mobile, listes sur deux colonnes et statistiques en colonnes compactes sans zones vides sur grands écrans, tuiles réparties uniformément en paysage, retours visuels au survol avec une souris) ; en mode ordinateur et paysage mobile, le bouton d'export de la collection et de la wishlist est intégré au bandeau des vues et filtres
 
 ## Installation
 
@@ -83,8 +83,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 ## Version
 
-Version actuelle : 1.0.98
+Version actuelle : 1.0.99
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.98, cache vinyles-v98) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.99, cache vinyles-v99) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.

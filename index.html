@@ -199,8 +199,11 @@
   @media (min-width: 1100px) {
     .wrap { max-width: 1080px; padding: 22px 28px; }
     .mosaic { grid-template-columns: repeat(6, 1fr); }
-    .statswrap { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-    .statswrap .statline, .statswrap .hint, .statswrap #valBtn { grid-column: 1 / -1; }
+    .statswrap { display: block; columns: 2; column-gap: 16px; }
+    .statswrap .statcard { break-inside: avoid; margin-bottom: 16px; }
+    .statswrap .statline, .statswrap .hint, .statswrap #valBtn { column-span: all; }
+    .statswrap .statline { margin-bottom: 16px; }
+    .statswrap .statline div { flex: 1; text-align: center; }
     nav { left: 0; right: auto; top: 0; bottom: 0; width: 168px; flex-direction: column;
       justify-content: flex-start; gap: 4px; padding: 14px 10px;
       border-top: none; border-right: 1px solid var(--line); }
@@ -225,6 +228,7 @@
     body { padding: 0 0 8px calc(64px + env(safe-area-inset-left)); }
     header { padding: 8px 12px; }
     .empty { padding: 18px 14px; }
+    .statswrap .statline div { flex: 1; text-align: center; }
     .toast { bottom: 14px; }
   .exrow { display:none; } .exbar { display:inline-block; }
   }
@@ -244,7 +248,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.98</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.99</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -268,7 +272,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.98";
+const APPV = "1.0.99";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
