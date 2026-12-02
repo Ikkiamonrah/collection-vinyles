@@ -50,14 +50,14 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Réponses générées uniquement à partir de vos données locales, avec historique de conversation et sept suggestions de questions rapides
 
 ### Réglages
-Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devise, import/export, synchronisation GitHub, installation, réinitialisation.
+Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devise, import/export, synchronisation GitHub (champs propriétaire/dépôt/fichier/jeton, récupération automatique à l'ouverture), application, réinitialisation.
 - Thème sombre, clair ou selon le système
 - Jeton Discogs (facultatif, stocké uniquement sur l'appareil, avec bouton de test)
 - Assistant IA au choix dans un menu déroulant (Mistral AI ou Gemini) : sélection du client, saisie de la clé et test ; la clé du client choisi reste stockée uniquement sur l'appareil
 - Devise des prix (EUR, USD, GBP, CHF, CAD) avec conversion automatique au taux du jour
 - Export de la sauvegarde complète en JSON (fichier sav_vinyles_collection_aaaa-mm-jj.json), export en CSV et en classeur Excel (XLSX), incluant la note, les coups de cœur, les prêts et les prix ; l'import CSV restitue ces champs
 - Import d'une sauvegarde JSON (remplacement après confirmation) et import CSV ajoutant des vinyles depuis Discogs ou un tableur
-- Synchronisation GitHub : envoi de la sauvegarde JSON dans un dépôt (jeton d'accès personnel stocké uniquement sur l'appareil) et récupération pour restaurer la collection et la wishlist
+- Synchronisation GitHub : trame à champs séparés (propriétaire, dépôt des données, fichier, jeton d'accès personnel stocké uniquement sur l'appareil), envoi et récupération manuels, option « Récupérer à l'ouverture » pour synchroniser automatiquement la collection et la wishlist au démarrage, et ligne « Dernier envoi » horodatée
 - Réinitialisation de l'application : effacement complet des données locales après confirmation
 - Bouton d'installation de l'application sur l'écran d'accueil
 
@@ -86,8 +86,8 @@ Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devi
 
 ## Version
 
-Version actuelle : 1.0.101
+Version actuelle : 1.0.102
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.101, cache vinyles-v101) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.102, cache vinyles-v102) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.

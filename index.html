@@ -249,7 +249,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.101</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px">Vinyle Collection · version 1.0.102</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -273,7 +273,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.101";
+const APPV = "1.0.102";
 let view = "liste";
 const safeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === typeof d ? v : d; } catch(e) { return d; } };
 let dgCooldown = 0;
@@ -1954,15 +1954,36 @@ function b64d(b64) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
+(() => {
+  const legacy = localStorage.getItem("gh_repo");
+  if (legacy && legacy.includes("/")) {
+    const p = legacy.split("/").filter(Boolean);
+    if (p.length >= 2) {
+      if (!localStorage.getItem("gh_owner")) localStorage.setItem("gh_owner", p[0]);
+      localStorage.setItem("gh_repo", p[p.length - 1]);
+    }
+  }
+})();
+function ghLastTxt() {
+  const l = localStorage.getItem("gh_last");
+  return l ? "Dernier envoi GitHub : " + l.slice(0,16).replace("T", " ") : "Aucun envoi GitHub pour l'instant";
+}
+function applySavData(j) {
+  const list = Array.isArray(j) ? j : (Array.isArray(j.records) ? j.records : null);
+  if (!list) return false;
+  records = list.map(r => ({ barcode: r.barcode||"", artiste: r.artiste||"", titre: r.titre||"", annee: r.annee||"", format: r.format||"", etat: r.etat||"", genre: r.genre||"", notes: r.notes||"", defaut: r.defaut||"", cover: r.cover||"", ajoute: r.ajoute||"", prete: r.prete||"", titres: Array.isArray(r.titres)?r.titres:[], prix: r.prix||"", prix_val: r.prix_val!=null?r.prix_val:null, prix_cur: r.prix_cur||"", prix_date: r.prix_date||"" }));
+  if (Array.isArray(j.wishes)) { wishes = j.wishes; saveWl(); }
+  if (j.bc_cache && typeof j.bc_cache === "object") { bcCache = j.bc_cache; saveCache(); }
+  save();
+  return true;
+}
 function restoreSav(text) {
   const j = JSON.parse(text);
   const list = Array.isArray(j) ? j : (Array.isArray(j.records) ? j.records : null);
   if (!list) { toast("Fichier de sauvegarde invalide"); return; }
   if (!confirm("Remplacer la collection actuelle (" + records.length + " vinyles, " + wishes.length + " souhaits) par celle du fichier (" + list.length + " vinyles" + (Array.isArray(j.wishes) ? ", " + j.wishes.length + " souhaits" : "") + ") ?")) return;
-  records = list.map(r => ({ barcode: r.barcode||"", artiste: r.artiste||"", titre: r.titre||"", annee: r.annee||"", format: r.format||"", etat: r.etat||"", genre: r.genre||"", notes: r.notes||"", defaut: r.defaut||"", cover: r.cover||"", ajoute: r.ajoute||"", prete: r.prete||"", titres: Array.isArray(r.titres)?r.titres:[], prix: r.prix||"", prix_val: r.prix_val!=null?r.prix_val:null, prix_cur: r.prix_cur||"", prix_date: r.prix_date||"" }));
-  if (Array.isArray(j.wishes)) { wishes = j.wishes; saveWl(); }
-  if (j.bc_cache && typeof j.bc_cache === "object") { bcCache = j.bc_cache; saveCache(); }
-  save(); closeModal(); setView("liste"); toast("Collection restaurée : " + records.length + " vinyles");
+  applySavData(j);
+  closeModal(); setView("liste"); toast("Collection restaurée : " + records.length + " vinyles");
 }
 document.getElementById("btnSet").onclick = () => {
   document.getElementById("modal").classList.add("open");
@@ -2023,11 +2044,18 @@ document.getElementById("btnSet").onclick = () => {
     <input type="file" id="s_csvfile" accept=".csv,text/csv" style="display:none">
     <p class="hint">Les fichiers exportés sont enregistrés dans les téléchargements de l'appareil ; conservez la sauvegarde JSON hors du téléphone (Drive, e-mail...). L'import d'une sauvegarde remplace la collection actuelle après confirmation ; l'import CSV ajoute à la collection existante (colonnes Artiste, Titre, Année...).</p>
     <label style="margin-top:14px">Synchronisation GitHub</label>
-    <input id="s_gtok" type="password" value="${esc(localStorage.getItem("gh_token")||"")}" placeholder="Jeton d'accès personnel GitHub (lecture et écriture du dépôt)">
-    <input id="s_grepo" value="${esc(localStorage.getItem("gh_repo")||"")}" placeholder="Dépôt : propriétaire/nom (ex. : utilisateur/vinyles)" style="margin-top:8px">
-    <div class="row"><button class="btn sm" id="s_gpush">Envoyer la sauvegarde</button>
-    <button class="btn sec sm" id="s_gpull">Récupérer depuis GitHub</button></div>
-    <p class="hint">Le jeton et le dépôt sont enregistrés sur l'appareil lors d'un envoi ou d'une récupération. La sauvegarde est stockée à la racine du dépôt sous collection_vinyles.json ; la récupération remplace la collection locale après confirmation.</p>
+    <label>Propriétaire</label>
+    <input id="s_gowner" value="${esc(localStorage.getItem("gh_owner")||"ikkiamonrah")}" placeholder="ex. : ikkiamonrah">
+    <label>Dépôt des données</label>
+    <input id="s_grepo" value="${esc(localStorage.getItem("gh_repo")||"")}" placeholder="ex. : donnees-vinyles">
+    <label>Fichier</label>
+    <input id="s_gfile" value="${esc(localStorage.getItem("gh_file")||"collection_vinyles.json")}" placeholder="ex. : collection_vinyles.json">
+    <label>Jeton d'accès</label>
+    <input id="s_gtok" type="password" value="${esc(localStorage.getItem("gh_token")||"")}" placeholder="Jeton d'accès personnel GitHub (stocké uniquement sur votre appareil)">
+    <label class="chk" style="margin:10px 0 4px"><input type="checkbox" id="s_gopen"${localStorage.getItem("gh_pull_open")==="1"?" checked":""}> Récupérer à l'ouverture</label>
+    <div class="row"><button class="btn sm" id="s_gpush"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Envoyer</button>
+    <button class="btn sec sm" id="s_gpull"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><path d="M12 21V9m0 0l-4 4m4-4l4 4"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg> Récupérer</button></div>
+    <p class="hint" id="s_glast">${ghLastTxt()}</p>
     <label style="margin-top:14px">Application</label>
     <button class="btn" id="btnInstall" style="display:none; width:100%">Installer l'application sur l'écran d'accueil</button>
     <p class="hint">Si le bouton n'apparaît pas, utilisez le menu Chrome : Ajouter à l'écran d'accueil.</p>
@@ -2100,20 +2128,27 @@ document.getElementById("btnSet").onclick = () => {
   };
   document.getElementById("s_gpush").onclick = async () => {
     const tok = (document.getElementById("s_gtok").value || "").trim();
-    const repo = (document.getElementById("s_grepo").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
-    if (!tok || !repo || repo.split("/").length !== 2) { toast("Renseignez le jeton GitHub et le dépôt (propriétaire/nom)"); return; }
-    localStorage.setItem("gh_token", tok); localStorage.setItem("gh_repo", repo);
+    const own = (document.getElementById("s_gowner").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\/+$/, "");
+    const rep = (document.getElementById("s_grepo").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
+    const file = (document.getElementById("s_gfile").value || "").trim() || "collection_vinyles.json";
+    if (!tok || !own || !rep || rep.includes("/")) { toast("Renseignez le jeton, le propriétaire et le dépôt"); return; }
+    localStorage.setItem("gh_token", tok); localStorage.setItem("gh_owner", own); localStorage.setItem("gh_repo", rep); localStorage.setItem("gh_file", file);
     const data = { app: "Vinyle Collection", version: APPV, date: new Date().toISOString().slice(0,10), records, wishes, bc_cache: bcCache };
     const body = { message: "Sauvegarde Vinyle Collection " + APPV + " (" + data.date + ")", content: b64e(JSON.stringify(data, null, 2)) };
     const btn = document.getElementById("s_gpush"); btn.disabled = true;
+    const url = "https://api.github.com/repos/" + own + "/" + rep + "/contents/" + encodeURIComponent(file);
     try {
       const head = { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
-      const g = await fetch("https://api.github.com/repos/" + repo + "/contents/collection_vinyles.json", { headers: head });
+      const g = await fetch(url, { headers: head });
       if (g.ok) body.sha = (await g.json()).sha;
-      const res = await fetch("https://api.github.com/repos/" + repo + "/contents/collection_vinyles.json", { method: "PUT", headers: head, body: JSON.stringify(body) });
-      if (res.ok) toast("Sauvegarde envoyée vers GitHub");
+      const res = await fetch(url, { method: "PUT", headers: head, body: JSON.stringify(body) });
+      if (res.ok) {
+        localStorage.setItem("gh_last", new Date().toISOString());
+        document.getElementById("s_glast").textContent = ghLastTxt();
+        toast("Sauvegarde envoyée vers GitHub");
+      }
       else if (res.status === 401) toast("Jeton GitHub invalide");
-      else if (res.status === 404) toast("Dépôt introuvable");
+      else if (res.status === 404) toast("Dépôt ou fichier introuvable");
       else if (res.status === 403 || res.status === 409) toast("Droits insuffisants sur le dépôt");
       else toast("Réponse GitHub : " + res.status);
     } catch(e) { toast("Connexion à GitHub impossible"); }
@@ -2121,18 +2156,22 @@ document.getElementById("btnSet").onclick = () => {
   };
   document.getElementById("s_gpull").onclick = async () => {
     const tok = (document.getElementById("s_gtok").value || "").trim();
-    const repo = (document.getElementById("s_grepo").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
-    if (!tok || !repo || repo.split("/").length !== 2) { toast("Renseignez le jeton GitHub et le dépôt (propriétaire/nom)"); return; }
-    localStorage.setItem("gh_token", tok); localStorage.setItem("gh_repo", repo);
+    const own = (document.getElementById("s_gowner").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\/+$/, "");
+    const rep = (document.getElementById("s_grepo").value || "").trim().replace(/^https?:\/\/(www\.)?github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
+    const file = (document.getElementById("s_gfile").value || "").trim() || "collection_vinyles.json";
+    if (!tok || !own || !rep || rep.includes("/")) { toast("Renseignez le jeton, le propriétaire et le dépôt"); return; }
+    localStorage.setItem("gh_token", tok); localStorage.setItem("gh_owner", own); localStorage.setItem("gh_repo", rep); localStorage.setItem("gh_file", file);
     const btn = document.getElementById("s_gpull"); btn.disabled = true;
+    const url = "https://api.github.com/repos/" + own + "/" + rep + "/contents/" + encodeURIComponent(file);
     try {
-      const res = await fetch("https://api.github.com/repos/" + repo + "/contents/collection_vinyles.json", { headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json" } });
+      const res = await fetch(url, { headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json" } });
       if (!res.ok) { toast(res.status === 404 ? "Aucune sauvegarde trouvée dans le dépôt" : "Lecture GitHub impossible (" + res.status + ")"); btn.disabled = false; return; }
       const j = await res.json();
       try { restoreSav(b64d(j.content)); } catch(err) { toast("Sauvegarde GitHub illisible"); }
     } catch(e) { toast("Connexion à GitHub impossible"); }
     btn.disabled = false;
   };
+  document.getElementById("s_gopen").onchange = (ev) => { localStorage.setItem("gh_pull_open", ev.target.checked ? "1" : "0"); };
   document.getElementById("s_reset").onclick = () => {
     if (!confirm("Effacer définitivement toutes les données locales (collection, wishlist, pochettes, réglages) ?")) return;
     localStorage.clear();
@@ -2697,6 +2736,24 @@ wishes.forEach(w => { if (w.prix) { const c2 = w.prix.replace(/\s*·\s*\d+\s*en\
 if (wlCleaned) saveWl();
 updIaTab();
 renderList();
+(async () => {
+  try {
+    if (localStorage.getItem("gh_pull_open") !== "1") return;
+    const tok = localStorage.getItem("gh_token"), own = localStorage.getItem("gh_owner"), rep = localStorage.getItem("gh_repo");
+    const file = localStorage.getItem("gh_file") || "collection_vinyles.json";
+    if (!tok || !own || !rep || rep.includes("/")) return;
+    const res = await fetch("https://api.github.com/repos/" + own + "/" + rep + "/contents/" + encodeURIComponent(file), { headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json" } });
+    if (!res.ok) return;
+    const j = await res.json();
+    const data = JSON.parse(b64d(j.content));
+    const list = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : null);
+    if (!list) return;
+    if (list.length === records.length && JSON.stringify(list) === JSON.stringify(records)) return;
+    applySavData(data);
+    toast("Collection synchronisée depuis GitHub : " + records.length + " vinyles");
+    renderList();
+  } catch(e) {}
+})();
 </script>
 </body>
 </html>
