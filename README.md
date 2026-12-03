@@ -86,8 +86,8 @@ Le menu est organisé de haut en bas : thème, jeton Discogs, assistant IA, devi
 
 ## Version
 
-Version actuelle : 1.0.103
+Version actuelle : 1.0.104
 
-Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.103, cache vinyles-v103) et s'incrémentent de concert à chaque publication.
+Le numéro de version et le numéro de cache du service worker sont alignés (version 1.0.104, cache vinyles-v104) et s'incrémentent de concert à chaque publication.
 
 Publiée sur GitHub Pages depuis la branche `main`.
