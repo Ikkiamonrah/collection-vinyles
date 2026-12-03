@@ -249,7 +249,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.110</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.111</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -268,12 +268,13 @@
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="modal" id="cropModal"><div class="sheet" id="cropSheet"></div></div>
+<div class="modal" id="confirmModal"><div class="sheet"><h3>Confirmer</h3><p id="confirmMsg" style="margin:0 0 14px;line-height:1.6"></p><div class="row"><button class="btn sec" id="confirmNo">Annuler</button><button class="btn" id="confirmOk">Confirmer</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.110";
+const APPV = "1.0.111";
 function footTxt(t) { const d = new Date(t), p = n => String(n).padStart(2, "0"); return "Sauvegarde effectuée le " + p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + p(d.getFullYear()%100) + " à " + p(d.getHours()) + "h" + p(d.getMinutes()); }
 function footRender() { const l = localStorage.getItem("gh_last"); document.querySelector("footer").innerHTML = "<div id='sa'>" + (l ? footTxt(l) : "") + "</div>Vinyle Collection · version " + APPV; }
 footRender();
@@ -287,6 +288,17 @@ const save = () => localStorage.setItem(LS, JSON.stringify(records));
 const saveCache = () => { const ks = Object.keys(bcCache); if (ks.length > 150) { for (const k of ks.slice(0, ks.length - 150)) delete bcCache[k]; } try { localStorage.setItem(BCKEY, JSON.stringify(bcCache)); } catch(e) {} };
 const saveWl = () => localStorage.setItem(WL, JSON.stringify(wishes));
 const toast = (m) => { const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); };
+/* v1.0.111 : fenêtre de confirmation interne (remplace les confirm natifs). */
+let confirmResolve = null;
+const askConfirm = (m, danger) => new Promise(ok => {
+  confirmResolve = ok;
+  document.getElementById("confirmMsg").textContent = m;
+  document.getElementById("confirmOk").className = danger ? "btn dang" : "btn";
+  document.getElementById("confirmModal").classList.add("open");
+});
+const closeConfirm = (v) => { document.getElementById("confirmModal").classList.remove("open"); if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(v); } };
+document.getElementById("confirmNo").onclick = () => closeConfirm(false);
+document.getElementById("confirmOk").onclick = () => closeConfirm(true);
 const esc = (s) => String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let listMode = localStorage.getItem("list_mode") || "detail";
@@ -523,7 +535,7 @@ async function recPrice(i) {
     toast("Prix le moins cher trouvé : " + txt);
   } catch(e) { toast("Recherche de prix indisponible"); }
 }
-function delRec(i){ if(confirm("Supprimer ce vinyle ?")){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
+async function delRec(i){ if(await askConfirm("Supprimer ce vinyle ?", true)){ records.splice(i,1); save(); renderList(); toast("Vinyle supprimé"); } }
 
 /* ---------- Surprise et prix Discogs ---------- */
 const CURS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF", CAD: "CAD" };
@@ -797,9 +809,9 @@ function filterWish(v) {
     renderWish(); const q = document.getElementById("wq"); if (q) q.value = v;
   }, 160);
 }
-function delWish(i){ if(confirm("Supprimer ce souhait ?")){ wishes.splice(i,1); saveWl(); renderWish(); toast("Souhait supprimé"); } }
-function wishToCollection(i){
-  if(!confirm("Déplacer ce vinyle dans votre collection ?")) return;
+async function delWish(i){ if(await askConfirm("Supprimer ce souhait ?", true)){ wishes.splice(i,1); saveWl(); renderWish(); toast("Souhait supprimé"); } }
+async function wishToCollection(i){
+  if(!await askConfirm("Déplacer ce vinyle dans votre collection ?")) return;
   const w = wishes[i];
   records.push({ barcode:w.barcode||"", artiste:w.artiste||"", titre:w.titre||"", annee:w.annee||"", format:w.format||"", etat:"", genre:w.genre||"", notes:w.notes||"", defaut:"", titres:(w.titres||[]).slice(), cover:w.cover||"", ajoute:new Date().toISOString().slice(0,10) });
   wishes.splice(i,1); saveWl(); save();
@@ -1875,7 +1887,7 @@ function openForm(rec = {}) {
     document.getElementById("f_titres_box").open = true;
     toast(list.length + (list.length > 1 ? " titres trouvés" : " titre trouvé") + ", enregistrés avec la fiche");
   };
-  document.getElementById("f_save").onclick = () => {
+  document.getElementById("f_save").onclick = async () => {
     let pxTxt = r.prix||"", pxVal = r.prix_val!=null?r.prix_val:null, pxCur = r.prix_cur||"", pxDate = r.prix_date||"";
     const pxRaw = (document.getElementById("f_px").value||"").trim().replace(/\s+/g, "").replace(",", ".");
     if (pxRaw) {
@@ -1898,7 +1910,7 @@ function openForm(rec = {}) {
     if (i === null && rec2.artiste && rec2.titre) {
       const dk = rec2.artiste.toLowerCase() + "||" + rec2.titre.toLowerCase();
       const dup = records.findIndex(x => ((x.artiste||"") + "||" + (x.titre||"")).toLowerCase() === dk);
-      if (dup !== -1 && confirm("« " + rec2.artiste + " - " + rec2.titre + " » figure déjà dans votre collection. Consulter la fiche existante ?")) { openForm({ idx: dup }); return; }
+      if (dup !== -1 && await askConfirm("« " + rec2.artiste + " - " + rec2.titre + " » figure déjà dans votre collection. Consulter la fiche existante ?")) { openForm({ idx: dup }); return; }
     }
     if (rec2.barcode && (rec2.artiste || rec2.titre)) {
       bcCache[rec2.barcode] = { artiste: rec2.artiste, titre: rec2.titre, annee: rec2.annee,
@@ -1980,11 +1992,11 @@ function applySavData(j) {
   save();
   return true;
 }
-function restoreSav(text) {
+async function restoreSav(text) {
   const j = JSON.parse(text);
   const list = Array.isArray(j) ? j : (Array.isArray(j.records) ? j.records : null);
   if (!list) { toast("Fichier de sauvegarde invalide"); return; }
-  if (!confirm("Remplacer la collection actuelle (" + records.length + " vinyles, " + wishes.length + " souhaits) par celle du fichier (" + list.length + " vinyles" + (Array.isArray(j.wishes) ? ", " + j.wishes.length + " souhaits" : "") + ") ?")) return;
+  if (!await askConfirm("Remplacer la collection actuelle (" + records.length + " vinyles, " + wishes.length + " souhaits) par celle du fichier (" + list.length + " vinyles" + (Array.isArray(j.wishes) ? ", " + j.wishes.length + " souhaits" : "") + ") ?", true)) return;
   applySavData(j);
   closeModal(); setView("liste"); toast("Collection restaurée : " + records.length + " vinyles");
 }
@@ -2174,13 +2186,13 @@ document.getElementById("btnSet").onclick = () => {
       const res = await fetch(url, { headers: { "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json" } });
       if (!res.ok) { toast(res.status === 404 ? "Aucune sauvegarde trouvée dans le dépôt" : "Lecture GitHub impossible (" + res.status + ")"); btn.disabled = false; return; }
       const j = await res.json();
-      try { restoreSav(b64d(j.content)); } catch(err) { toast("Sauvegarde GitHub illisible"); }
+      try { await restoreSav(b64d(j.content)); } catch(err) { toast("Sauvegarde GitHub illisible"); }
     } catch(e) { toast("Connexion à GitHub impossible"); }
     btn.disabled = false;
   };
   document.getElementById("s_gopen").onchange = (ev) => { localStorage.setItem("gh_pull_open", ev.target.checked ? "1" : "0"); };
-  document.getElementById("s_reset").onclick = () => {
-    if (!confirm("Effacer définitivement toutes les données locales (collection, wishlist, pochettes, réglages) ?")) return;
+  document.getElementById("s_reset").onclick = async () => {
+    if (!await askConfirm("Effacer définitivement toutes les données locales (collection, wishlist, pochettes, réglages) ?", true)) return;
     localStorage.clear();
     location.reload();
   };
@@ -2193,12 +2205,12 @@ document.getElementById("btnSet").onclick = () => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => {
+    rd.onload = async () => {
       try {
         const imp = csvToRecords(String(rd.result).replace(/^\ufeff/, ""));
         if (!imp) { toast("Fichier CSV illisible ou colonnes non reconnues (attendues : Artiste, Titre)"); ev.target.value = ""; return; }
         if (!imp.length) { toast("Aucune ligne exploitable dans le fichier"); ev.target.value = ""; return; }
-        if (!confirm("Ajouter " + imp.length + " vinyle(s) du fichier à la collection actuelle (" + records.length + ") ?")) { ev.target.value = ""; return; }
+        if (!await askConfirm("Ajouter " + imp.length + " vinyle(s) du fichier à la collection actuelle (" + records.length + ") ?")) { ev.target.value = ""; return; }
         for (const x of imp) records.push(x);
         save(); closeModal(); setView("liste");
         toast(imp.length + " vinyle(s) importé(s), collection : " + records.length);
@@ -2211,8 +2223,8 @@ document.getElementById("btnSet").onclick = () => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => {
-      try { restoreSav(String(rd.result)); } catch(err) { toast("Lecture du fichier impossible"); }
+    rd.onload = async () => {
+      try { await restoreSav(String(rd.result)); } catch(err) { toast("Lecture du fichier impossible"); }
       ev.target.value = "";
     };
     rd.readAsText(f);
@@ -2728,6 +2740,7 @@ function setView(v) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => setView(b.dataset.v));
 document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.getElementById("confirmModal").addEventListener("click", e => { if (e.target.id === "confirmModal") closeConfirm(false); });
 document.getElementById("cropModal").addEventListener("click", e => { if (e.target.id === "cropModal") closeCrop(); });
 
 /* ---------- Service worker (PWA) ---------- */
