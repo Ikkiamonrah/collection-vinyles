@@ -3,9 +3,11 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0d14" />
+<meta name="description" content="Gestion de collection de vinyles par scan de codes-barres" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b0d14'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='22'%20fill='%2314161f'%20stroke='%233a3f55'%20stroke-width='1.5'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='19'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='16.5'%20fill='none'%20stroke='%2320242f'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='14'%20fill='none'%20stroke='%23262a3a'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='11.5'%20fill='none'%20stroke='%2320242f'/%3E%3Cpath%20d='M13.5%2024%20A20%2020%200%200%201%2024%2013.5'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.35'%20stroke-width='2'%20stroke-linecap='round'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='8.5'%20fill='%23f97316'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='5.5'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.25'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='2.7'%20fill='%230b0d14'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="manifest" href="manifest.webmanifest" />
 <title>Vinyle Collection</title>
 <style>
@@ -255,7 +257,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.113</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.114</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -282,7 +284,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.113";
+const APPV = "1.0.114";
 function footTxt(t) { const d = new Date(t), p = n => String(n).padStart(2, "0"); return "Sauvegarde effectuée le " + p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + p(d.getFullYear()%100) + " à " + p(d.getHours()) + "h" + p(d.getMinutes()); }
 function footRender() { const l = localStorage.getItem("gh_last"); document.querySelector("footer").innerHTML = "<div id='sa'>" + (l ? footTxt(l) : "") + "</div>Vinyle Collection · version " + APPV; }
 footRender();
@@ -863,8 +865,8 @@ function openWishForm(i, pre) {
       ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
     <label>Prix (${CURS[getCur()]||getCur()})</label><input id="w_px" value="${esc(wpxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
-    <label>Genre</label><input id="w_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
-    <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
+    <label>Genre</label><input id="w_ge" list="w_genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
+    <datalist id="w_genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
     <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
     <details class="ins" id="w_titres_box"${wTitres.length?" open":""}>
       <summary>Titres de l'album</summary>
