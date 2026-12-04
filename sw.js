@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.119";
-const NOTES = "Harmonisation visuelle des réglages : boutons Envoyer/Récupérer au standard commun.";
+const CACHE = "vinyles-1.0.120";
+const NOTES = "Réglages GitHub : jeton, boutons Envoyer/Récupérer et aide au standard commun.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 self.addEventListener("install", e => {
