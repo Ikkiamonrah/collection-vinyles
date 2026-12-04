@@ -267,7 +267,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.121</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.0.122</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -302,7 +302,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.0.121";
+const APPV = "1.0.122";
 function footTxt(t) { const d = new Date(t), p = n => String(n).padStart(2, "0"); return "Sauvegarde effectuée le " + p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + p(d.getFullYear()%100) + " à " + p(d.getHours()) + "h" + p(d.getMinutes()); }
 function footRender() { const l = localStorage.getItem("gh_last"); document.querySelector("footer").innerHTML = "<div id='sa'>" + (l ? footTxt(l) : "") + "</div>Vinyle Collection · version " + APPV + "<span id='coTx' style='display:none'> · hors ligne</span>"; }
 footRender();
@@ -1989,11 +1989,6 @@ function toggleDef(){
 }
 
 /* ---------- Réglages ---------- */
-let deferredPrompt = null;
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault(); deferredPrompt = e;
-  const b = document.getElementById("btnInstall"); if (b) b.style.display = "block";
-});
 function b64e(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = "";
@@ -2110,9 +2105,6 @@ document.getElementById("btnSet").onclick = () => {
     <button class="btn sec" id="s_gpull">↓ Récupérer</button></div>
     <p class="hint" id="s_glast">${ghLastTxt()}</p>
     <p class="hint">Jeton fine-grained (Contents : Read and write) stocké sur cet appareil.</p>
-    <label style="margin-top:14px">Application</label>
-    <button class="btn" id="btnInstall" style="display:none; width:100%">Installer l'application sur l'écran d'accueil</button>
-    <p class="hint">Si le bouton n'apparaît pas, utilisez le menu Chrome : Ajouter à l'écran d'accueil.</p>
     <label style="margin-top:14px">Réinitialiser</label>
     <button class="btn dang" id="s_reset" style="width:100%">Effacer toutes les données</button>
     <p class="hint">Supprime définitivement toutes les données et réglages de cet appareil. Opération irréversible.</p>
@@ -2269,13 +2261,6 @@ document.getElementById("btnSet").onclick = () => {
       ev.target.value = "";
     };
     rd.readAsText(f);
-  };
-  document.getElementById("btnInstall").onclick = async () => {
-    if (!deferredPrompt) { toast("Utilisez le menu Chrome : Ajouter à l'écran d'accueil"); return; }
-    deferredPrompt.prompt();
-    const c = await deferredPrompt.userChoice;
-    if (c.outcome === "accepted") { toast("Application installée"); document.getElementById("btnInstall").style.display = "none"; }
-    deferredPrompt = null;
   };
 };
 
