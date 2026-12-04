@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.116";
-const NOTES = "Carte de mise à jour : terminologie « Mise à jour effectuée », saut de version et nouveautés mis en avant.";
+const CACHE = "vinyles-1.0.117";
+const NOTES = "Raccourcis d'application (manifeste) et indicateur hors ligne.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 self.addEventListener("install", e => {
