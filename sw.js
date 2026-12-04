@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.121";
-const NOTES = "Réglages GitHub : boutons Envoyer et Récupérer en pleine largeur, identiques dans les trois applications.";
+const CACHE = "vinyles-1.0.122";
+const NOTES = "Menu Réglages : section Application et bouton d'installation supprimés, contenu aligné sur les deux autres applications.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 self.addEventListener("install", e => {
