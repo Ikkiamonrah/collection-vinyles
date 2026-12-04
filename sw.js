@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.118";
-const NOTES = "Sauvegarde GitHub automatique : option « Sauvegarde auto (5 min) », envoi uniquement si la collection a changé.";
+const CACHE = "vinyles-1.0.119";
+const NOTES = "Harmonisation visuelle des réglages : boutons Envoyer/Récupérer au standard commun.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 self.addEventListener("install", e => {
