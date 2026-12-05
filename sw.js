@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.124";
-const NOTES = "Menus Collection et Wishlist : couleur de fond propre à chaque menu, pour reconnaître d'un coup d'œil où vous vous trouvez.";
+const CACHE = "vinyles-1.0.125";
+const NOTES = "Menus Collection et Wishlist : contraste accentué entre les deux teintes de fond propres à chaque menu.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 
