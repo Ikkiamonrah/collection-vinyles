@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.123";
-const NOTES = "Service worker unifié et manifeste alignés : même code et même structure dans les trois applications.";
+const CACHE = "vinyles-1.0.124";
+const NOTES = "Menus Collection et Wishlist : couleur de fond propre à chaque menu, pour reconnaître d'un coup d'œil où vous vous trouvez.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 
