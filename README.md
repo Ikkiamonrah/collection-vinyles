@@ -17,7 +17,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Suggestions d'achat : cinq propositions par IA à partir de vos goûts si une clé est configurée, sinon suggestions classiques via iTunes, Discogs et MusicBrainz, ajout direct à la wishlist
 - Assistant IA : questions sur votre collection, réponses générées uniquement à partir de vos données locales, historique de conversation
 - Réglages : thème, jeton Discogs, assistant IA, devise avec conversion au taux du jour, export JSON, CSV et Excel, import, synchronisation GitHub, réinitialisation
-- Application installable, fonctionne hors connexion, interface adaptative smartphone, tablette et ordinateur
+- Application installable, fonctionne hors connexion, interface adaptative smartphone, tablette et ordinateur, notifications et confirmations internes, carte de mise à jour avec bouton Recharger, fermeture des fenêtres par la touche Échap
 
 ## Historique des mises à jour
 
@@ -33,8 +33,9 @@ Seules les deux dernières mises à jour sont conservées ici pour simplifier la
 
 ## Sauvegarde des données
 
+- Les données sont enregistrées dans le stockage local du navigateur, par appareil ; l'application fonctionne intégralement hors ligne.
 - Export de la sauvegarde complète en JSON, export en CSV et en classeur Excel (note, coups de cœur, prêts et prix inclus), import JSON et import CSV depuis les Réglages.
-- Synchronisation GitHub : envoi et récupération manuels, récupération automatique à l'ouverture, jeton stocké uniquement sur l'appareil.
+- Synchronisation GitHub : envoi et récupération manuels, récupération automatique à l'ouverture, sauvegarde automatique toutes les 5 minutes, jeton stocké uniquement sur l'appareil.
 - Pensez à exporter régulièrement une sauvegarde JSON depuis les Réglages.
 
 ## Structure du dépôt
@@ -49,7 +50,7 @@ Seules les deux dernières mises à jour sont conservées ici pour simplifier la
 
 - Vos données (collection, wishlist, réglages) sont enregistrées dans le stockage local de votre navigateur et ne quittent jamais votre appareil.
 - L'OCR des pochettes est exécuté sur votre appareil ; les photographies ne sont envoyées à un service tiers que si vous utilisez l'identification par IA.
-- Aucune autre donnée n'est envoyée à un serveur tiers, sauf aux services que vous configurez : API Discogs (recherche et estimation des prix), API Mistral AI et Gemini (assistant, suggestions, identification), services de pochettes (iTunes, MusicBrainz, Cover Art Archive).
+- Aucune autre donnée n'est envoyée à un serveur tiers, sauf aux services que vous configurez : API Discogs (recherche et estimation des prix), API Mistral AI et Gemini (assistant, suggestions, identification), services de pochettes (iTunes, MusicBrainz, Cover Art Archive), et GitHub (synchronisation des sauvegardes).
 
 ## Avertissement
 
