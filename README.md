@@ -23,8 +23,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 Seules les deux dernières mises à jour sont conservées ici pour simplifier la lecture.
 
+- 1.1.0 : passage à la série 1.1 : chaque nouvelle mise à jour incrémentera désormais le deuxième chiffre de la version
 - 1.0.125 : menus Collection et Wishlist : contraste accentué entre les deux teintes de fond
-- 1.0.124 : menus Collection et Wishlist : couleur de fond propre à chaque menu pour une reconnaissance visuelle immédiate
 
 ## Installation
 

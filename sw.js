@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.0.125";
-const NOTES = "Menus Collection et Wishlist : contraste accentué entre les deux teintes de fond propres à chaque menu.";
+const CACHE = "vinyles-1.1.0";
+const NOTES = "Numérotation : passage à la série 1.1 ; chaque prochaine mise à jour incrémentera le deuxième chiffre de la version.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 
