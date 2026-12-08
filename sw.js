@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.1.0";
-const NOTES = "Numérotation : passage à la série 1.1 ; chaque prochaine mise à jour incrémentera le deuxième chiffre de la version.";
+const CACHE = "vinyles-1.1.1";
+const NOTES = "Fiches d'enregistrement allégées : pochette, reconnaissance et recherche automatique regroupées dans une section repliable après les champs principaux ; barre de statistiques au rayon harmonisé.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 
