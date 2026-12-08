@@ -23,8 +23,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 Seules les deux dernières mises à jour sont conservées ici pour simplifier la lecture.
 
+- 1.1.3 : sauvegarde GitHub et import conservent la notation et le coup de coeur ; l'édition d'une fiche sans modifier le prix garde le prix d'estimation Discogs au lieu de le transformer en prix manuel
 - 1.1.2 : fiche d'enregistrement resserrée : pochette cliquable à la place des deux boutons photo, bouton unique d'identification affiché seulement lorsqu'une pochette est présente, remplissage automatique et détails en sections repliables, notation en dernière position et bouton Enregistrer unique pleine largeur
-- 1.1.1 : fiches d'enregistrement allégées : pochette, reconnaissance et recherche automatique regroupées dans une section repliable après les champs principaux ; barre de statistiques au rayon harmonisé
 
 ## Installation
 

@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.1.2";
-const NOTES = "Fiche d'enregistrement resserrée : pochette cliquable à la place des deux boutons photo, bouton unique d'identification, remplissage automatique et détails en sections repliables, notation juste avant l'enregistrement.";
+const CACHE = "vinyles-1.1.3";
+const NOTES = "Sauvegarde GitHub et import : la notation et le coup de coeur sont conservés au chargement ; l'édition d'une fiche sans modifier le prix garde le prix d'estimation Discogs au lieu de le transformer en prix manuel.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 
