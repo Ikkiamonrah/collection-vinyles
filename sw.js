@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.1.1";
-const NOTES = "Fiches d'enregistrement allégées : pochette, reconnaissance et recherche automatique regroupées dans une section repliable après les champs principaux ; barre de statistiques au rayon harmonisé.";
+const CACHE = "vinyles-1.1.2";
+const NOTES = "Fiche d'enregistrement resserrée : pochette cliquable à la place des deux boutons photo, bouton unique d'identification, remplissage automatique et détails en sections repliables, notation juste avant l'enregistrement.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 

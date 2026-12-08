@@ -11,7 +11,7 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 - Notes de 1 à 5 étoiles, coups de cœur, suivi des prêts, mode Surprise (vinyle tiré au sort), export de la collection en texte
 - Liens d'achat sur chaque fiche : Discogs, Fnac, Cdiscount, eBay, Amazon, Leboncoin
 - Ajout à la collection, à la wishlist ou par lot ; scan de code-barres par la caméra (détection native avec décodeur de secours, lampe torche, pré-remplissage, contrôle anti-doublon)
-- Identification de la pochette : photographie avec recadrage, OCR sur l'appareil (Tesseract) ou IA (Mistral), renseignement automatique de l'année, du genre et des titres via Discogs
+- Identification de la pochette : zone de pochette cliquable avec recadrage, bouton unique « Identifier cet album » (IA Mistral ou lecture du texte sur l'appareil), renseignement automatique de l'année, du genre et des titres via Discogs
 - Wishlist : albums recherchés avec prix indicatif et meilleur prix estimé via Discogs, conversion d'un souhait en vinyle de collection en une action, partage en texte
 - Statistiques interactives : top artistes, répartitions par genre, décennie et format, albums les mieux notés, valeur estimée globale et par genre, filtre de la collection d'un appui sur un critère
 - Suggestions d'achat : cinq propositions par IA à partir de vos goûts si une clé est configurée, sinon suggestions classiques via iTunes, Discogs et MusicBrainz, ajout direct à la wishlist
@@ -23,8 +23,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 Seules les deux dernières mises à jour sont conservées ici pour simplifier la lecture.
 
+- 1.1.2 : fiche d'enregistrement resserrée : pochette cliquable à la place des deux boutons photo, bouton unique d'identification affiché seulement lorsqu'une pochette est présente, remplissage automatique et détails en sections repliables, notation en dernière position et bouton Enregistrer unique pleine largeur
 - 1.1.1 : fiches d'enregistrement allégées : pochette, reconnaissance et recherche automatique regroupées dans une section repliable après les champs principaux ; barre de statistiques au rayon harmonisé
-- 1.1.0 : passage à la série 1.1 : chaque nouvelle mise à jour incrémentera désormais le deuxième chiffre de la version
 
 ## Installation
 
