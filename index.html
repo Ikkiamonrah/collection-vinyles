@@ -48,7 +48,11 @@
      v1.1.1 : barre de statistiques au rayon harmonisé (12 px) et fiches
      d'enregistrement allégées : pochette, reconnaissance et recherche
      automatique regroupées dans une section repliable placée après les
-     champs principaux. */
+     champs principaux.
+     v1.1.2 : fiche d'enregistrement resserrée : pochette cliquable et
+     bouton unique d'identification (reconnaissance locale puis IA),
+     remplissage automatique et détails en sections repliables, notation
+     en dernière position et bouton Enregistrer unique pleine largeur. */
   html.vue-liste { --bg: #101336; }
   html.vue-wish { --bg: #240d16; }
   html[data-theme="light"].vue-liste { --bg: #edebfb; }
@@ -159,6 +163,10 @@
   .ocrT b { display:block; font-size:14px; }
   .ocrT small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; line-height:1.35; }
   .formcover { width:100%; height:140px; object-fit:contain; border-radius:8px; margin-bottom:10px; display:none; }
+  .coverzone { display:block; cursor:pointer; }
+  .coverzone .cov-empty { display:flex; width:112px; height:112px; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1.5px dashed var(--line); border-radius:10px; color:var(--muted); font-size:11px; line-height:1.3; text-align:center; padding:8px; margin-bottom:10px; }
+  .coverzone:hover .cov-empty { border-color:var(--accent); color:var(--fg); }
+  .coverzone .formcover { height:180px; }
   .viewbar { display:flex; gap:6px; margin-bottom:12px; }
   .viewbar button { flex:1; background:var(--input); color:var(--muted); border:1px solid var(--line); border-radius:12px; padding:7px 4px; font-size:12px; cursor:pointer; }
 .exbar { display:none; }
@@ -283,7 +291,7 @@
   </div>
 </header>
 <div class="wrap" id="main"></div>
-<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.1.1</footer>
+<footer style="text-align:center;color:var(--muted2);font-size:11px;letter-spacing:.3px;padding:6px 0 18px" id="footer">Vinyle Collection · version 1.1.2</footer>
 
 <nav>
   <button data-v="liste" class="act">
@@ -318,7 +326,7 @@
 <script>
 const LS = "vinyles_v1", TKEY = "discogs_token", MIKEY = "mistral_token", GIKEY = "gemini_token", BCKEY = "bc_cache_v1";
 const WL = "wishlist_v1";
-const APPV = "1.1.1";
+const APPV = "1.1.2";
 function footTxt(t) { const d = new Date(t), p = n => String(n).padStart(2, "0"); return "Sauvegarde effectuée le " + p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + p(d.getFullYear()%100) + " à " + p(d.getHours()) + "h" + p(d.getMinutes()); }
 function footRender() { const l = localStorage.getItem("gh_last"); document.querySelector("footer").innerHTML = "<div id='sa'>" + (l ? footTxt(l) : "") + "</div>Vinyle Collection · version " + APPV + "<span id='coTx' style='display:none'> · hors ligne</span>"; }
 footRender();
@@ -881,37 +889,42 @@ function openWishForm(i, pre) {
   document.getElementById("sheet").innerHTML = `
     <h3>${isEdit?"Modifier le souhait":"Nouveau souhait"}</h3>
     <label>Code-barres</label>
-    <div class="row" style="margin-bottom:10px"><input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel">
-    <button class="btn sec sm" id="w_scan" style="flex:0 0 auto">Scanner</button>
-    <button class="btn sec sm" id="w_dg" style="flex:0 0 auto">Discogs</button></div>
+    <input id="w_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
+    <label class="coverzone" for="w_photo">
+      <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
+      <span class="cov-empty" id="w_covvide"${wCover?' style="display:none"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Ajouter une pochette</span>
+    </label>
+    <input type="file" id="w_photo" accept="image/*" style="display:none">
+    <button class="btn sec sm" id="w_ident" style="width:100%;margin-bottom:10px${wCover?"":";display:none"}">Identifier cet album</button>
     <label>Artiste</label><input id="w_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="w_ti" value="${esc(r.titre||"")}">
-    <details class="ins" id="w_aide_box"${wCover?" open":""}>
-      <summary>Pochette et aide à la saisie</summary>
-      <p class="ins-note" style="margin-top:10px">Photographiez ou choisissez la pochette, puis reconnaissez l'album, identifiez-le avec l'IA ou lancez la recherche automatique.</p>
-      <img class="formcover" id="w_img" ${wCover?`src="${esc(wCover)}" style="display:block"`:""}>
-      <label for="w_photo" class="btn sec sm" style="display:block;text-align:center">Photographier la pochette</label>
-      <input type="file" id="w_photo" accept="image/*" capture="environment" style="display:none">
-      <label for="w_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
-      <input type="file" id="w_photog" accept="image/*" style="display:none;margin-bottom:10px">
-      <button class="btn sec sm" id="w_ocr" style="width:100%;margin-top:8px">Reconnaître l'album sur la pochette</button>
-      <button class="btn sec sm" id="w_ai" style="width:100%;margin-top:8px">Identifier avec l'IA (Mistral)</button>
-      <button class="btn sec sm" id="w_pc" style="width:100%;margin-top:8px;margin-bottom:10px">Rechercher la pochette et informations automatiquement</button>
+    <details class="ins" id="w_auto_box">
+      <summary>Remplissage automatique</summary>
+      <p class="ins-note" style="margin-top:10px">Scannez le code-barres, interrogez Discogs ou lancez la recherche automatique pour compléter le souhait.</p>
+      <button class="btn sec sm" id="w_scan" style="width:100%">Scanner un code-barres</button>
+      <button class="btn sec sm" id="w_dg" style="width:100%;margin-top:8px">Discogs</button>
+      <button class="btn sec sm" id="w_pc" style="width:100%;margin-top:8px">Rechercher la pochette et informations automatiquement</button>
     </details>
     <div class="row"><div><label>Année</label><input id="w_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="w_fo">
       ${((r.format||"") && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${(r.format||"")===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
-    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="w_px" value="${esc(wpxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
     <label>Genre</label><input id="w_ge" list="w_genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
     <datalist id="w_genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
-    <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
+    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="w_px" value="${esc(wpxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
+    <details class="ins" id="w_details_box"${r.notes?" open":""}>
+      <summary>Détails</summary>
+      <div style="margin-top:10px">
+        <label>Notes</label><input id="w_no" value="${esc(r.notes||"")}" placeholder="Édition recherchée, pressing, prix cible...">
+      </div>
+    </details>
     <details class="ins" id="w_titres_box"${wTitres.length?" open":""}>
       <summary>Titres de l'album</summary>
       <div id="w_titres"></div>
       <button class="btn sec sm" id="w_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
     </details>
-    <div class="row"><button class="btn" id="w_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
+    <button class="btn" id="w_save" style="width:100%">Enregistrer</button>
+    <button class="mod" onclick="closeModal()" style="display:block;margin:10px auto 0;padding:4px 12px">Annuler</button>`;
   document.getElementById("w_photo").onchange = (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
@@ -924,10 +937,8 @@ function openWishForm(i, pre) {
     rd.readAsDataURL(f);
     e.target.value = "";
   };
-  document.getElementById("w_photog").onchange = document.getElementById("w_photo").onchange;
   document.getElementById("w_scan").onclick = () => startScan("wishlist");
-  document.getElementById("w_ocr").onclick = () => ocrCover("w");
-  document.getElementById("w_ai").onclick = () => aiCover("w");
+  document.getElementById("w_ident").onclick = () => identifierAlbum("w");
   document.getElementById("w_pc").onclick = async () => {
     const ar = document.getElementById("w_ar").value.trim();
     const ti = document.getElementById("w_ti").value.trim();
@@ -1341,19 +1352,33 @@ function ocrPrep(img) {
   ctx.putImageData(d, 0, 0);
   return cv;
 }
-async function ocrCover(kind) {
+async function identifierAlbum(kind) {
   const p = kind === "w" ? "w" : "f";
-  const btn = document.getElementById(p + "_ocr");
+  const btn = document.getElementById(p + "_ident");
   const im = document.getElementById(p + "_img");
-  const cover = (im && im.style.display === "block" && im.src && im.src.startsWith("data:")) ? im.src : "";
-  if (!cover) { toast("Photographiez d'abord la pochette ci-dessus"); return; }
+  const cover = (im && im.style.display === "block" && im.src) ? im.src : "";
+  if (!cover) { toast("Ajoutez d'abord une pochette ci-dessus"); return; }
   const orig = btn.textContent;
-  btn.disabled = true; btn.textContent = "Chargement du lecteur...";
+  btn.disabled = true;
   try {
-    const cv0 = await sqCanvas(cover);
-    ocrLastBits = hashesOf(cv0).d;
-    const mem = memMatch(ocrLastBits);
-    if (mem) { btn.disabled = false; btn.textContent = orig; applyOcrChoice(mem, kind); toast("Pochette reconnue : album d\u00e9j\u00e0 identifi\u00e9 sur cet appareil"); return; }
+    try {
+      const cv0 = await sqCanvas(cover);
+      ocrLastBits = hashesOf(cv0).d;
+      const mem = memMatch(ocrLastBits);
+      if (mem) { toast("Pochette reconnue : album d\u00e9j\u00e0 identifi\u00e9 sur cet appareil"); applyOcrChoice(mem, kind); return; }
+    } catch (e) { ocrLastBits = null; }
+    if (localStorage.getItem(MIKEY)) await identAi(btn, cover, orig, kind);
+    else await identOcr(btn, cover, orig, kind);
+  } catch (e) {
+    toast("Identification indisponible ; connexion n\u00e9cessaire \u00e0 la premi\u00e8re utilisation");
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+async function identOcr(btn, cover, orig, kind) {
+  if (!cover.startsWith("data:")) { toast("Ajoutez la pochette depuis l'appareil pour la reconnaissance"); return; }
+  btn.textContent = "Chargement du lecteur...";
+  try {
     await ensureTesseract();
     const img = new Image();
     await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = cover; });
@@ -1441,16 +1466,10 @@ function applyOcrChoice(c, kind) {
   toast("Pochette reli\u00e9e \u00e0 l'album : " + (c.artiste || "?") + " - " + (c.titre || "?") + (n ? " \u00b7 " + n + " champ(s) compl\u00e9t\u00e9(s)" : ""));
   barcodeLookup(p);
 }
-async function aiCover(kind) {
-  const p = kind === "w" ? "w" : "f";
-  const btn = document.getElementById(p + "_ai");
-  const im = document.getElementById(p + "_img");
-  const cover = (im && im.style.display === "block" && im.src) ? im.src : "";
-  if (!cover) { toast("Photographiez d'abord la pochette ci-dessus"); return; }
+async function identAi(btn, cover, orig, kind) {
   const key = localStorage.getItem(MIKEY);
   if (!key) { toast("Configurez votre clé Mistral dans Réglages"); return; }
-  const orig = btn.textContent;
-  btn.disabled = true; btn.textContent = "Identification par l'IA...";
+  btn.textContent = "Identification par l'IA...";
   try {
     let dataUrl = cover;
     if (cover.startsWith("data:")) {
@@ -1494,7 +1513,6 @@ async function aiCover(kind) {
       const more = await ocrCandidates(q);
       more.forEach(d => { const dup = list.some(x => String(x.artiste||"").toLowerCase() === String(d.artiste||"").toLowerCase() && String(x.titre||"").toLowerCase() === String(d.titre||"").toLowerCase()); if (!dup) list.push(d); });
     } catch(e) {}
-    ocrLastBits = hashesOf(await sqCanvas(cover)).d;
     showOcrChoices(list.slice(0, 10), kind, q, cover, "Identification IA : " + (ai.artiste || "?") + " - " + (ai.titre || "?") + (ai.annee ? " (" + ai.annee + ")" : "") + ".");
   } catch (e) {
     btn.disabled = false; btn.textContent = orig;
@@ -1818,8 +1836,10 @@ function togglePrete() {
 function formCoverShown(p, src) {
   const im = document.getElementById(p + "_img");
   if (im) { im.src = src; im.style.display = "block"; }
-  const bx = document.getElementById(p + "_aide_box");
-  if (bx) bx.open = true;
+  const vide = document.getElementById(p + "_covvide");
+  if (vide) vide.style.display = "none";
+  const btn = document.getElementById(p + "_ident");
+  if (btn) btn.style.display = "";
 }
 function openForm(rec = {}) {
   scanNext = false;
@@ -1834,28 +1854,26 @@ function openForm(rec = {}) {
     <h3>${i!==null?"Modifier":"Nouveau vinyle"}</h3>
     ${batchMode === "coll" && i === null ? `<p class="hint" style="margin:0 0 10px">Saisie par lot · ${batchCount === 0 ? "aucun enregistré" : batchCount + (batchCount > 1 ? " vinyles enregistrés" : " vinyle enregistré")} · appuyez sur Annuler pour terminer.</p>` : ""}
     <label>Code-barres</label>
-    <div class="row" style="margin-bottom:10px"><input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel">
-    <button class="btn sec sm" id="f_scan" style="flex:0 0 auto">Scanner</button>
-    <button class="btn sec sm" id="f_dg" style="flex:0 0 auto">Discogs</button></div>
+    <input id="f_bc" value="${esc(r.barcode||"")}" inputmode="numeric" placeholder="Optionnel" style="margin-bottom:10px">
+    <label class="coverzone" for="f_photo">
+      <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
+      <span class="cov-empty" id="f_covvide"${formCover?' style="display:none"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Ajouter une pochette</span>
+    </label>
+    <input type="file" id="f_photo" accept="image/*" style="display:none">
+    <button class="btn sec sm" id="f_ident" style="width:100%;margin-bottom:10px${formCover?"":";display:none"}">Identifier cet album</button>
     <label>Artiste</label><input id="f_ar" value="${esc(r.artiste||"")}">
     <label>Titre</label><input id="f_ti" value="${esc(r.titre||"")}">
-    <details class="ins" id="f_aide_box"${formCover?" open":""}>
-      <summary>Pochette et aide à la saisie</summary>
-      <p class="ins-note" style="margin-top:10px">Photographiez ou choisissez la pochette, puis reconnaissez l'album, identifiez-le avec l'IA ou lancez la recherche automatique.</p>
-      <img class="formcover" id="f_img" ${formCover?`src="${esc(formCover)}" style="display:block"`:""}>
-      <label for="f_photo" class="btn sec sm" style="display:block;text-align:center">Photographier la pochette</label>
-      <input type="file" id="f_photo" accept="image/*" capture="environment" style="display:none">
-      <label for="f_photog" class="btn sec sm" style="display:block;text-align:center;margin-top:8px">Choisir une image (galerie)</label>
-      <input type="file" id="f_photog" accept="image/*" style="display:none;margin-bottom:10px">
-      <button class="btn sec sm" id="f_ocr" style="width:100%;margin-top:8px">Reconnaître l'album sur la pochette</button>
-      <button class="btn sec sm" id="f_ai" style="width:100%;margin-top:8px">Identifier avec l'IA (Mistral)</button>
-      <button class="btn sec sm" id="f_pc" style="width:100%;margin-top:8px;margin-bottom:10px">Rechercher la pochette et informations automatiquement</button>
+    <details class="ins" id="f_auto_box">
+      <summary>Remplissage automatique</summary>
+      <p class="ins-note" style="margin-top:10px">Scannez le code-barres, interrogez Discogs ou lancez la recherche automatique pour compléter la fiche.</p>
+      <button class="btn sec sm" id="f_scan" style="width:100%">Scanner un code-barres</button>
+      <button class="btn sec sm" id="f_dg" style="width:100%;margin-top:8px">Discogs</button>
+      <button class="btn sec sm" id="f_pc" style="width:100%;margin-top:8px">Rechercher la pochette et informations automatiquement</button>
     </details>
     <div class="row"><div><label>Année</label><input id="f_an" value="${esc(r.annee||"")}" inputmode="numeric"></div>
     <div><label>Format</label><select id="f_fo">
       ${(r.format && !["33 tours","45 tours","78 tours"].includes(r.format) ? [r.format] : []).concat(["Autre","33 tours","45 tours","78 tours"]).map(f=>`<option ${r.format===f?"selected":""}>${f}</option>`).join("")}
     </select></div></div>
-    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="f_px" value="${esc(pxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
     <label>État</label><select id="f_et" onchange="toggleDef()">
       ${["","Neuf scellé","Très bon","Bon, quelques marques","Usé, bruits de surface"].map(f=>`<option ${r.etat===f?"selected":""}>${f}</option>`).join("")}
     </select>
@@ -1864,26 +1882,31 @@ function openForm(rec = {}) {
       <input id="f_de" value="${esc(r.defaut||"")}" placeholder="Ex. : saut de la piste 3, craquement continu piste 1...">
     </div>
     <label>Genre</label><input id="f_ge" list="genresList" value="${esc(r.genre||"")}" placeholder="Sélectionnez ou saisissez librement...">
-    <label class="chk"><input type="checkbox" id="f_pr_on" onchange="togglePrete()"${r.prete?" checked":""}> Album prêté</label>
-    <div id="f_pr_wrap" style="display:${r.prete?"block":"none"}"><label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne"></div>
     <datalist id="genresList">${["Rock","Pop","Chanson française","Variété","Jazz","Blues","Soul","Funk","Disco","Reggae","Punk","Post-punk","New wave","Métal","Hard rock","Hip-hop","Rap","R&B","Électro","House","Techno","Ambient","Classique","Bande originale","Folk","Country","World","Bossa nova"].map(g=>`<option value="${g}">`).join("")}</datalist>
-    <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
+    <label>Prix (${CURS[getCur()]||getCur()})</label><input id="f_px" value="${esc(pxInit)}" inputmode="decimal" placeholder="Ex. 12,50 (facultatif)">
+    <details class="ins" id="f_details_box"${(r.prete||r.notes)?" open":""}>
+      <summary>Détails</summary>
+      <div style="margin-top:10px">
+        <label class="chk"><input type="checkbox" id="f_pr_on" onchange="togglePrete()"${r.prete?" checked":""}> Album prêté</label>
+        <div id="f_pr_wrap" style="display:${r.prete?"block":"none"}"><label>Prêté à</label><input id="f_pr" value="${esc(r.prete||"")}" placeholder="Nom de la personne"></div>
+        <label>Notes (édition, presse, valeur...)</label><input id="f_no" value="${esc(r.notes||"")}">
+      </div>
+    </details>
+    <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
+      <summary>Titres de l'album</summary>
+      <div id="f_titres"></div>
+      <button class="btn sec sm" id="f_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
+    </details>
     <label>Note et coup de cœur</label>
     <div class="row" style="gap:6px">
       ${[1,2,3,4,5].map(k=>`<button type="button" class="btn sec sm" id="f_st${k}" onclick="setFormNote(${k})" style="flex:1;font-size:18px;line-height:1;padding:10px 0">${k<=formNote?'<span style="color:var(--accent)">★</span>':'<span style="color:var(--muted2)">☆</span>'}</button>`).join("")}
       <button type="button" class="btn sec sm" id="f_fav" onclick="toggleFormFav()" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:9px 9px" aria-pressed="${formFav?"true":"false"}">${heartIco(formFav, 22)}</button>
     </div>
     <p class="hint" id="f_nhint" style="margin:6px 0 0"></p>
-    <details class="ins" id="f_titres_box"${formTitres.length?" open":""}>
-      <summary>Titres de l'album</summary>
-      <div id="f_titres"></div>
-      <button class="btn sec sm" id="f_titres_btn" style="width:100%;margin-top:8px">Rechercher la liste des titres</button>
-    </details>
-    <div class="row"><button class="btn" id="f_save">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button></div>`;
-  document.getElementById("f_photog").onchange = document.getElementById("f_photo").onchange;
+    <button class="btn" id="f_save" style="width:100%">Enregistrer</button>
+    <button class="mod" onclick="closeModal()" style="display:block;margin:10px auto 0;padding:4px 12px">Annuler</button>`;
   document.getElementById("f_scan").onclick = () => startScan("collection");
-  document.getElementById("f_ocr").onclick = () => ocrCover("c");
-  document.getElementById("f_ai").onclick = () => aiCover("c");
+  document.getElementById("f_ident").onclick = () => identifierAlbum("c");
   document.getElementById("f_dg").onclick = async () => {
     const bc = document.getElementById("f_bc").value.trim();
     const ar = document.getElementById("f_ar").value.trim();
