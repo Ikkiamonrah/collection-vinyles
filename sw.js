@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.1.3";
-const NOTES = "Sauvegarde GitHub et import : la notation et le coup de coeur sont conservés au chargement ; l'édition d'une fiche sans modifier le prix garde le prix d'estimation Discogs au lieu de le transformer en prix manuel.";
+const CACHE = "vinyles-1.1.4";
+const NOTES = "Nettoyage : la page secondaire vinyle-collection et le dossier backup des sauvegardes indicées sont retirés du dépôt.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 

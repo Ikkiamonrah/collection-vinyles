@@ -23,8 +23,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 Seules les deux dernières mises à jour sont conservées ici pour simplifier la lecture.
 
+- 1.1.4 : nettoyage du dépôt : suppression de la page secondaire vinyle-collection et du dossier backup des sauvegardes indicées
 - 1.1.3 : sauvegarde GitHub et import conservent la notation et le coup de coeur ; l'édition d'une fiche sans modifier le prix garde le prix d'estimation Discogs au lieu de le transformer en prix manuel
-- 1.1.2 : fiche d'enregistrement resserrée : pochette cliquable à la place des deux boutons photo, bouton unique d'identification affiché seulement lorsqu'une pochette est présente, remplissage automatique et détails en sections repliables, notation en dernière position et bouton Enregistrer unique pleine largeur
 
 ## Installation
 
@@ -43,8 +43,6 @@ Seules les deux dernières mises à jour sont conservées ici pour simplifier la
 - `index.html` : l'application complète (HTML, CSS et JavaScript dans un seul fichier)
 - `sw.js` : service worker assurant le cache et le fonctionnement hors connexion
 - `manifest.webmanifest`, `favicon.svg`, `icon-192.png`, `icon-512.png` : manifeste et icônes PWA
-- `vinyle-collection.html` : page secondaire conservée à la racine du dépôt
-- `backup/` : sauvegardes indicées de l'application ; la table des indices se trouve dans `backup/INDEX.md`
 
 ## Confidentialité
 
