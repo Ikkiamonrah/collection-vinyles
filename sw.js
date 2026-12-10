@@ -1,5 +1,5 @@
-const CACHE = "vinyles-1.1.4";
-const NOTES = "Nettoyage : la page secondaire vinyle-collection et le dossier backup des sauvegardes indicées sont retirés du dépôt.";
+const CACHE = "vinyles-1.1.5";
+const NOTES = "Icônes : favicon.svg devient icon.svg, l'ancienne vignette intégrée à la page cède la place au fichier vectoriel ; script et workflow de génération des icônes PNG ajoutés.";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 const CDN = /(^|\.)(cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com)$/;
 

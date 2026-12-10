@@ -23,8 +23,8 @@ Application web progressive (PWA) de gestion de collection de vinyles et de wish
 
 Seules les deux dernières mises à jour sont conservées ici pour simplifier la lecture.
 
+- 1.1.5 : icônes au standard de la famille : favicon.svg devient icon.svg, la page pointe vers ce fichier vectoriel, les PNG sont régénérés par GitHub Actions
 - 1.1.4 : nettoyage du dépôt : suppression de la page secondaire vinyle-collection et du dossier backup des sauvegardes indicées
-- 1.1.3 : sauvegarde GitHub et import conservent la notation et le coup de coeur ; l'édition d'une fiche sans modifier le prix garde le prix d'estimation Discogs au lieu de le transformer en prix manuel
 
 ## Installation
 
@@ -42,7 +42,8 @@ Seules les deux dernières mises à jour sont conservées ici pour simplifier la
 
 - `index.html` : l'application complète (HTML, CSS et JavaScript dans un seul fichier)
 - `sw.js` : service worker assurant le cache et le fonctionnement hors connexion
-- `manifest.webmanifest`, `favicon.svg`, `icon-192.png`, `icon-512.png` : manifeste et icônes PWA
+- `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png` : manifeste et icônes PWA
+- `scripts/icones.js` et `.github/workflows/icones.yml` : génération et publication automatiques des icônes PNG
 
 ## Confidentialité
 
