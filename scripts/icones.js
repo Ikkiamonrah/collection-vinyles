@@ -5,7 +5,9 @@
    en icon-192.png et icon-512.png, sans aucune dépendance : Node seul
    (module zlib). Exécuté par GitHub Actions (.github/workflows/icones.yml)
    pour que le dépôt contienne les icônes requises par le manifeste
-   (installation en application). */
+   (installation en application).
+   Régénération manuelle possible depuis l'onglet Actions du dépôt
+   (workflow Icones PNG). */
 
 "use strict";
 const fs = require("fs");
